@@ -1,8 +1,17 @@
 // Videos grabados por el usuario: se guardan solo en este teléfono.
 import { h, aviso, confirmar } from './ui.js';
+import * as db from './db.js';
 
 export const CACHE_VIDEOS = 'arquero-gym-videos';
-const clave = id => `videos/${id}`;
+// El primer arquero conserva la ruta original; los demás tienen su propia carpeta.
+const clave = id => db.arqueros().actual ? `videos/${db.arqueros().actual}/${id}` : `videos/${id}`;
+
+export async function borrarVideos(arquero) {
+  if (!('caches' in window)) return;
+  const cache = await caches.open(CACHE_VIDEOS);
+  const suyo = arquero ? new RegExp(`/videos/${arquero}/[^/]+$`) : /\/videos\/[^/]+$/;
+  for (const req of await cache.keys()) if (suyo.test(new URL(req.url).pathname)) await cache.delete(req);
+}
 const abiertos = new Map();
 
 export function bloqueVideo(id) {

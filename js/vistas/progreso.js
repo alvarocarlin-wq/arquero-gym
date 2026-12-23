@@ -77,6 +77,24 @@ function racha(estado) {
 
 const valorDe = s => s.valor ?? s.cm;
 
+// La mejor racha y la mejor marca de salto: un logro ganado no se vuelve a bloquear.
+function mejorRacha(estado) {
+  const porSemana = {};
+  for (const s of estado.sesiones) if (['A', 'B', 'C'].includes(s.sesion) && P.cuenta(s)) porSemana[s.lunes] = (porSemana[s.lunes] || 0) + 1;
+  let mejor = 0, n = 0, anterior = null;
+  for (const lunes of Object.keys(porSemana).filter(l => porSemana[l] >= 2).sort()) {
+    n = anterior && P.sumar(anterior, 7) === lunes ? n + 1 : 1;
+    anterior = lunes;
+    mejor = Math.max(mejor, n);
+  }
+  return mejor;
+}
+
+function mejoraSalto(estado) {
+  const v = estado.saltos.filter(s => (s.tipo || 'vertical') === 'vertical').map(valorDe);
+  return v.length ? Math.max(...v) - v[0] : 0;
+}
+
 function cambios(estado) {
   return estado.prog.tests.map(t => {
     const m = estado.saltos.filter(s => (s.tipo || 'vertical') === t.id);
@@ -100,11 +118,10 @@ function antesYAhora(estado) {
 
 function logros(estado) {
   const n = estado.sesiones.filter(s => P.GIMNASIO.includes(s.sesion) && P.cuenta(s)).length;
-  const r = racha(estado);
-  const salto = cambios(estado).find(x => x.t.id === 'vertical');
+  const r = mejorRacha(estado);
   const lista = [
     ['Primera sesión', n >= 1], ['10 sesiones', n >= 10], ['25 sesiones', n >= 25], ['50 sesiones', n >= 50],
-    ['4 semanas seguidas', r >= 4], ['8 semanas seguidas', r >= 8], ['+3 cm de salto', salto?.mejora >= 3]
+    ['4 semanas seguidas', r >= 4], ['8 semanas seguidas', r >= 8], ['+3 cm de salto', mejoraSalto(estado) >= 3]
   ];
   const records = Object.entries(estado.prog.ejercicios)
     .map(([id, e]) => [e.nombre, Math.max(0, ...P.historial(estado, id).map(P.pesoMax))])

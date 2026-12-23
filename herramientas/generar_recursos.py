@@ -256,6 +256,12 @@ DIBUJOS.update({
     ],
 })
 
+DIBUJOS["marcha"] = [
+    P((100, 24), (100, 40), (100, 80), ((86, 60), (80, 78)), ((116, 58), (128, 48)), ((122, 86), (114, 114)), ((100, 108), (100, 138))),
+    P((100, 24), (100, 40), (100, 80), ((116, 58), (128, 48)), ((86, 60), (80, 78)), ((100, 108), (100, 138)), ((122, 86), (114, 114))),
+]
+
+
 def dibujos(ejercicios):
     usados = [e["dibujo"] for e in ejercicios.values() if "dibujo" in e]
     for nombre in [n for n in usados if n not in DIBUJOS]:

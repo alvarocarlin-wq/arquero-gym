@@ -62,6 +62,15 @@ async function iniciar() {
       h('p', {}, String(e.message || e))));
     return;
   }
+  // Si la app quedó abierta de un día para otro, se vuelve a dibujar con la fecha nueva.
+  let diaVisto = hoy();
+  const revisarFecha = () => {
+    if (hoy() === diaVisto || document.querySelector('dialog[open]')) return;
+    diaVisto = hoy();
+    pintar();
+  };
+  document.addEventListener('visibilitychange', revisarFecha);
+  setInterval(revisarFecha, 30000);
   addEventListener('hashchange', () => { pintar(); scrollTo(0, 0); });
   pintar();
   iniciarDescansoGuardado(estado);

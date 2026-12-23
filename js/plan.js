@@ -157,6 +157,7 @@ export function construirSesion(estado, clave, lunes, f, lugar = estado.ajustes.
     if (lesiones.some(l => l.quitar.includes(id))) continue;
     if (enCasa(lugar)) {
       id = (lugar === 'mochila' && prog.mochila[id]) || prog.casa[id] || id;
+      for (const l of lesiones) id = l.reemplazar[id] || id;
       if (lesiones.some(l => l.quitar.includes(id)) || !sirveEnCasa(prog.ejercicios[id], lugar)) continue;
     }
     if (hasta === 2 && id === 'nordico') continue;
@@ -195,10 +196,20 @@ export function evaluarBienestar(b) {
   return { aligerar: valores.includes(2) || valores.reduce((a, v) => a + v, 0) >= 2, sinSaltos: !!b.dolor };
 }
 
-export function aplicarBienestar(pasos, b) {
+// ¿Está prohibido por la edad, una lesión o el dolor de hoy?
+export function vetado(estado, id, bienestar) {
+  const prog = estado.prog, perfil = estado.ajustes.perfil;
+  if ((perfilEdad(prog, perfil.edad || 18).reemplazar || {})[id]) return true;
+  if (perfil.lesiones.some(l => prog.lesiones[l]?.quitar.includes(id) || prog.lesiones[l]?.reemplazar[id])) return true;
+  return !!(bienestar?.dolor && prog.ejercicios[id]?.evitarConDolor);
+}
+
+export function aplicarBienestar(pasos, b, prog) {
   const { aligerar, sinSaltos } = evaluarBienestar(b);
   return pasos
-    .filter(p => !(sinSaltos && p.tipo === 'salto'))
+    // Con dolor articular los jumping jacks del calentamiento pasan a marcha; los demás saltos se quitan.
+    .map(p => sinSaltos && p.id === 'jumping_jacks' ? { ...p, id: 'marcha' } : p)
+    .filter(p => !(sinSaltos && (p.tipo === 'salto' || prog?.ejercicios[p.id]?.evitarConDolor)))
     .map(p => !aligerar || p.tipo === 'calentamiento' || p.tipo === 'movilidad' ? p
       : { ...p, series: Math.max(1, p.series - 1), rpe: Math.max(3, p.rpe - 1) });
 }

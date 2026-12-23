@@ -1,5 +1,5 @@
 // Service worker: deja toda la app (incluidas las imágenes) disponible sin conexión.
-const CACHE = 'arquero-gym-v6';
+const CACHE = 'arquero-gym-v7';
 const BASE = [
   './', 'index.html', 'manifest.webmanifest', 'css/styles.css',
   'js/app.js', 'js/db.js', 'js/plan.js', 'js/ui.js', 'js/reporte.js', 'js/video.js',
@@ -34,7 +34,7 @@ self.addEventListener('install', event => {
 
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
-    for (const k of await caches.keys()) if (k !== CACHE && k !== 'arquero-gym-videos') await caches.delete(k);
+    for (const k of await caches.keys()) if (k.startsWith('arquero-gym-') && k !== CACHE && k !== 'arquero-gym-videos') await caches.delete(k);
     await self.clients.claim();
   })());
 });

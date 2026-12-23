@@ -362,7 +362,7 @@ def marcar(img, nombre, poses, n, objetivo, ancho):
         cand += [(a["p"][s][0], b["p"][s][0]) for s in (1, -1)] + [(a["cad"], b["cad"])]
         fijas = {"cadera_9090": [("p", 1, 0), ("p", -1, 0)], "rot_toracica": [("b", 1, 0)],
                  "copenhague": ["cad"], "balanceo_aductor": ["cad"],
-                 "cosaca": ["cad"], "zancada_lat_casa": [("p", 1, 1)]}.get(nombre)
+                 "marcha": [("p", -1, 0)], "cosaca": ["cad"], "zancada_lat_casa": [("p", 1, 1)]}.get(nombre)
         if fijas:
             cand = [(a[f], b[f]) if isinstance(f, str) else (a[f[0]][f[1]][f[2]], b[f[0]][f[1]][f[2]]) for f in fijas]
         elegidas = []

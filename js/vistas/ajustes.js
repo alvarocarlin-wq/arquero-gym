@@ -1,3 +1,4 @@
+import { borrarVideos } from '../video.js';
 import * as db from '../db.js';
 import * as P from '../plan.js';
 import { h, aviso, confirmar, sonar, vibrar, prepararAudio } from '../ui.js';
@@ -78,6 +79,7 @@ function seccionArqueros(estado) {
       const id = r.actual;
       r.lista.splice(i, 1);
       db.borrarBase(id);
+      await borrarVideos(id);
       usar(r.lista[0].id);
     } }, 'Eliminar este arquero'));
 }
@@ -124,6 +126,9 @@ async function importar(estado, entrada) {
   if (!await confirmar('Importar respaldo', `Reemplazará los datos actuales por ${r.datos.sesiones.length} sesiones y ${r.datos.saltos.length} mediciones.`, 'Reemplazar')) return;
   await db.reemplazarTodo(r.datos);
   await estado.cargar();
+  const r2 = db.arqueros();
+  const actual = r2.lista.find(x => x.id === r2.actual);
+  if (actual) { actual.nombre = estado.ajustes.perfil.nombre || ''; db.guardarArqueros(r2); }
   estado.pintar();
   aviso('Respaldo importado.');
 }

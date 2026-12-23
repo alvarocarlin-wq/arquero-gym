@@ -10,8 +10,8 @@ export function iniciarDescansoGuardado(estado) {
   if (estado.activa?.reloj) mostrarReloj(estado);
 }
 
-function ponerReloj(estado, segundos, titulo) {
-  estado.activa.reloj = { fin: Date.now() + segundos * 1000, titulo };
+function ponerReloj(estado, segundos, titulo, final) {
+  estado.activa.reloj = { fin: Date.now() + segundos * 1000, titulo, final };
   estado.guardarActiva();
   mostrarReloj(estado);
 }
@@ -42,7 +42,7 @@ function mostrarReloj(estado) {
     const s = Math.max(0, Math.ceil((estado.activa.reloj.fin - Date.now()) / 1000));
     cifra.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
     if (s === 0) {
-      titulo.textContent = '¡Tiempo! A la siguiente serie';
+      titulo.textContent = estado.activa.reloj.final || '¡Tiempo! A la siguiente serie';
       cerrar.textContent = 'Seguir';
       mas.hidden = true;
       caja.classList.add('fin');
@@ -95,7 +95,7 @@ export async function empezar(estado, clave, lunes = P.lunesDe(P.hoy())) {
   if (!extra && hasta === 0 && !await confirmar('Hoy es día de partido', '¿Seguro que quieres entrenar en el gimnasio?', 'Entrenar igual')) return;
   if (hasta === 1 && (clave === 'A' || clave === 'C') &&
       !await confirmar('Mañana hay partido', 'Esta sesión carga las piernas. Se recomienda la sesión B o descansar.', 'Hacerla igual')) return;
-  const bienestar = extra ? null : await preguntarBienestar();
+  const bienestar = clave === 'R' ? null : await preguntarBienestar();
   if (bienestar === false) return;
   quitarReloj(estado);
   const info = P.infoSemana(estado, lunes);
@@ -103,7 +103,7 @@ export async function empezar(estado, clave, lunes = P.lunesDe(P.hoy())) {
     lugar: estado.ajustes.lugar || 'gym', sesion: clave, lunes, fecha: f, inicio: Date.now(), ciclo: info.ciclo, n: info.n,
     descarga: !!estado.prog.semanas[info.n - 1].descarga, idx: 0,
     bienestar, aligerada: P.evaluarBienestar(bienestar).aligerar,
-    pasos: P.aplicarBienestar(P.construirSesion(estado, clave, lunes, f), bienestar)
+    pasos: P.aplicarBienestar(P.construirSesion(estado, clave, lunes, f), bienestar, estado.prog)
   };
   await estado.guardarActiva();
   if (location.hash === '#hoy') estado.pintar(); else location.hash = 'hoy';
@@ -272,7 +272,8 @@ function sesionVista(estado) {
   const meta = dato((paso.unidad === 'reps' ? 'Reps' : unidad) + (paso.porLado ? ' / lado' : ''), valor.reps);
   const textoCrono = () => `⏱ Cronometrar ${num(valor.reps)} ${paso.unidad}`;
   const crono = conTiempo && h('button', { class: 'sec', type: 'button', disabled: !valor.reps,
-    onclick: () => ponerReloj(estado, Math.round(valor.reps * (paso.unidad === 'min' ? 60 : 1)), ej.nombre) }, textoCrono());
+    onclick: () => ponerReloj(estado, Math.round(valor.reps * (paso.unidad === 'min' ? 60 : 1)), ej.nombre,
+      paso.porLado ? '¡Tiempo! Cambia de lado o marca la serie' : '¡Tiempo! Marca la serie') }, textoCrono());
   const anotar = campo => {
     if (campo === 'peso') paso.peso = valor.peso;
     else {
@@ -300,9 +301,12 @@ function sesionVista(estado) {
     estado.pintar();
   };
 
+  const puedeCambiar = (otra => !!otra && !P.vetado(estado, ej.alternativa, a.bienestar)
+    && (!P.enCasa(a.lugar) || P.sirveEnCasa(otra, a.lugar)))(estado.prog.ejercicios[ej.alternativa]);
+
   const cambiar = async () => {
     const otra = estado.prog.ejercicios[ej.alternativa];
-    if (!otra || (P.enCasa(a.lugar) && !P.sirveEnCasa(otra, a.lugar))) return;
+    if (!puedeCambiar) return;
     if (hechas && !await confirmar('Cambiar ejercicio', 'Se borrarán las series marcadas en este ejercicio.', 'Cambiar')) return;
     paso.id = ej.alternativa;
     P.adaptar(paso, otra);
@@ -346,7 +350,7 @@ function sesionVista(estado) {
     h('div', { class: 'tarjeta' },
       h('h2', {}, 'Claves técnicas'), h('ul', {}, ej.claves.map(c => h('li', {}, c))),
       h('p', {}, h('strong', {}, 'Error común: '), ej.error),
-      (!P.enCasa(a.lugar) || P.sirveEnCasa(estado.prog.ejercicios[ej.alternativa] || {}, a.lugar))
+      puedeCambiar
         && h('button', { class: 'sec', type: 'button', onclick: cambiar }, `⇄ Cambiar por: ${estado.prog.ejercicios[ej.alternativa]?.nombre || '—'}`)),
     h('div', { class: 'fila navegar' },
       h('button', { class: 'sec', type: 'button', disabled: a.idx === 0, onclick: () => ir(a.idx - 1) }, '‹ Anterior'),

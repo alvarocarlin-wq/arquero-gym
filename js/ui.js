@@ -58,7 +58,8 @@ export const confirmar = (titulo, texto, si = 'Sí') => new Promise(ok => {
 
 export function aviso(texto) {
   const t = h('div', { class: 'aviso', role: 'status' }, texto);
-  document.body.append(t);
+  // Dentro del diálogo abierto, para que no quede tapado.
+  ([...document.querySelectorAll('dialog[open]')].pop() || document.body).append(t);
   setTimeout(() => t.remove(), 3500);
 }
 
