@@ -71,15 +71,48 @@ export async function empezar(estado, clave, lunes = P.lunesDe(P.hoy())) {
   if (hasta === 0 && !await confirmar('Hoy es día de partido', '¿Seguro que quieres entrenar en el gimnasio?', 'Entrenar igual')) return;
   if (hasta === 1 && (clave === 'A' || clave === 'C') &&
       !await confirmar('Mañana hay partido', 'Esta sesión carga las piernas. Se recomienda la sesión B o descansar.', 'Hacerla igual')) return;
+  const bienestar = await preguntarBienestar();
+  if (bienestar === false) return;
   quitarReloj(estado);
   const info = P.infoSemana(estado, lunes);
   estado.activa = {
     sesion: clave, lunes, fecha: f, inicio: Date.now(), ciclo: info.ciclo, n: info.n,
     descarga: !!estado.prog.semanas[info.n - 1].descarga, idx: 0,
-    pasos: P.construirSesion(estado, clave, lunes, f)
+    bienestar, aligerada: P.evaluarBienestar(bienestar).aligerar,
+    pasos: P.aplicarBienestar(P.construirSesion(estado, clave, lunes, f), bienestar)
   };
   await estado.guardarActiva();
   if (location.hash === '#hoy') estado.pintar(); else location.hash = 'hoy';
+}
+
+// Devuelve las respuestas, null si se omite o false si se cierra la ventana.
+function preguntarBienestar() {
+  const preguntas = [
+    ['sueno', '¿Cómo dormiste?', ['Bien', 'Regular', 'Mal']],
+    ['cansancio', '¿Cuánto cansancio tienes?', ['Poco', 'Algo', 'Mucho']],
+    ['musculos', '¿Dolor muscular?', ['Nada', 'Algo', 'Mucho']],
+    ['dolor', '¿Dolor en alguna articulación?', ['No', 'Sí']]
+  ];
+  const r = {};
+  return new Promise(ok => {
+    let resultado = false, cerrar;
+    const listo = h('button', { class: 'pri', type: 'button', disabled: true, onclick: () => { resultado = r; cerrar(); } }, 'Empezar');
+    const cuerpo = preguntas.map(([k, texto, opciones]) => {
+      const fila = h('fieldset', { class: 'respuestas' }, h('legend', {}, texto), opciones.map((t, i) => h('button', {
+        type: 'button', class: 'sec', 'aria-pressed': 'false', onclick: e => {
+          r[k] = k === 'dolor' ? i === 1 : i;
+          for (const b of fila.querySelectorAll('button')) {
+            const si = b === e.currentTarget;
+            b.className = si ? 'pri' : 'sec';
+            b.setAttribute('aria-pressed', String(si));
+          }
+          listo.disabled = Object.keys(r).length < preguntas.length;
+        } }, t)));
+      return fila;
+    });
+    cerrar = dialogo('¿Cómo estás hoy?', [...cuerpo, listo,
+      h('button', { class: 'enlace', type: 'button', onclick: () => { resultado = null; cerrar(); } }, 'Omitir')], [], () => ok(resultado));
+  });
 }
 
 // ------------------------------------------------------------ pantalla Hoy
@@ -109,7 +142,7 @@ export function hoyVista(estado) {
     h('p', {}, 'Esta semana no está programada: indica los días de cancha y de partido.'),
     h('a', { class: 'boton sec', href: '#programa' }, 'Programar semana')));
 
-  if (semana.test && !estado.saltos.some(s => P.lunesDe(s.fecha) === lunes)) salida.push(h('div', { class: 'tarjeta atencion' },
+  if (semana.test && !estado.saltos.some(s => (s.tipo || 'vertical') === 'vertical' && P.lunesDe(s.fecha) === lunes)) salida.push(h('div', { class: 'tarjeta atencion' },
     h('p', {}, 'Semana de test: mide tu salto vertical antes de una sesión.'),
     h('a', { class: 'boton sec', href: '#progreso' }, 'Registrar salto')));
 
@@ -217,6 +250,8 @@ function sesionVista(estado) {
     h('header', { class: 'cabecera sesion' },
       h('p', {}, `Sesión ${a.sesion} · ${paso.bloque} · ${a.idx + 1} de ${total}`),
       h('progress', { max: total, value: a.pasos.filter(p => p.hechas.length >= p.series).length, 'aria-label': 'Avance de la sesión' })),
+    a.aligerada && h('p', { class: 'tarjeta atencion' }, 'Sesión aligerada según cómo llegas hoy: menos series y menor esfuerzo.'),
+    a.bienestar?.dolor && h('p', { class: 'tarjeta atencion' }, 'Indicaste dolor articular: se quitaron los saltos. Si duele al moverte, detente y consulta a un profesional.'),
     h('h1', { class: 'nombre-ej' }, ej.nombre),
     animacion(ej),
     h('dl', { class: 'datos' },
@@ -274,7 +309,7 @@ async function terminar(estado) {
   if (faltan && !await confirmar('Terminar sesión', `Quedan ${faltan} ejercicios sin completar. ¿Guardar así?`, 'Guardar')) return;
   const registro = {
     id: `${a.fecha}-${a.sesion}-${a.inicio}`, sesion: a.sesion, lunes: a.lunes, fecha: a.fecha, inicio: a.inicio,
-    ciclo: a.ciclo, n: a.n, descarga: a.descarga, completa: !faltan,
+    ciclo: a.ciclo, n: a.n, descarga: a.descarga, completa: !faltan, bienestar: a.bienestar, aligerada: a.aligerada,
     ejercicios: a.pasos.filter(p => p.hechas.length).map(p => ({ id: p.id, series: p.series, reps: p.reps, hechas: p.hechas, sensacion: p.sensacion }))
   };
   await db.guardar('sesiones', registro);

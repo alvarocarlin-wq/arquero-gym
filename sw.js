@@ -1,8 +1,8 @@
 // Service worker: deja toda la app (incluidas las imágenes) disponible sin conexión.
-const CACHE = 'arquero-gym-v1';
+const CACHE = 'arquero-gym-v2';
 const BASE = [
   './', 'index.html', 'manifest.webmanifest', 'css/styles.css',
-  'js/app.js', 'js/db.js', 'js/plan.js', 'js/ui.js',
+  'js/app.js', 'js/db.js', 'js/plan.js', 'js/ui.js', 'js/reporte.js',
   'js/vistas/hoy.js', 'js/vistas/programa.js', 'js/vistas/ejercicios.js',
   'js/vistas/progreso.js', 'js/vistas/ajustes.js',
   'data/programa.json',

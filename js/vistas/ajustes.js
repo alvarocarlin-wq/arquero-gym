@@ -20,8 +20,15 @@ export function ajustesVista(estado) {
 
   return [
     h('header', { class: 'cabecera' }, h('h1', {}, 'Ajustes')),
+    seccionArqueros(estado),
     h('section', { class: 'tarjeta' }, h('h2', {}, 'Perfil del arquero'),
-      campo('nombre', 'Nombre (opcional)', h('input', { id: 'nombre', type: 'text', value: p.nombre, maxlength: 40, onchange: e => cambiar(() => { p.nombre = e.target.value.trim(); }) })),
+      campo('nombre', 'Nombre (opcional)', h('input', { id: 'nombre', type: 'text', value: p.nombre, maxlength: 40, onchange: e => cambiar(() => {
+        p.nombre = e.target.value.trim();
+        const r = db.arqueros();
+        r.lista.find(x => x.id === r.actual).nombre = p.nombre;
+        db.guardarArqueros(r);
+      }) })),
+      campo('correo', 'Correo del entrenador (para reportes)', h('input', { id: 'correo', type: 'email', value: p.correo || '', onchange: e => cambiar(() => { p.correo = e.target.value.trim(); }) })),
       campo('edad', 'Edad', h('input', { id: 'edad', type: 'number', min: 8, max: 99, inputmode: 'numeric', value: p.edad ?? '',
         onchange: e => { const v = Number(e.target.value); if (v >= 8 && v <= 99) cambiar(() => { p.edad = v; }); else aviso('Escribe una edad entre 8 y 99.'); } })),
       campo('nivel', 'Nivel', nivel),
@@ -45,6 +52,30 @@ export function ajustesVista(estado) {
       h('label', { class: 'boton sec' }, 'Importar respaldo',
         h('input', { type: 'file', accept: '.json,application/json', class: 'oculto', id: 'importar', onchange: e => importar(estado, e.target) })))
   ];
+}
+
+function seccionArqueros(estado) {
+  const r = db.arqueros();
+  const rotulo = (x, i) => x.nombre || `Arquero ${i + 1}`;
+  const usar = id => { r.actual = id; db.guardarArqueros(r); location.hash = 'hoy'; location.reload(); };
+  const selector = h('select', { id: 'arquero', 'aria-label': 'Arquero activo', onchange: e => usar(e.target.value) },
+    r.lista.map((x, i) => h('option', { value: x.id }, rotulo(x, i))));
+  selector.value = r.actual;
+  return h('section', { class: 'tarjeta' }, h('h2', {}, 'Arqueros en este teléfono'), selector,
+    h('p', { class: 'nota' }, 'Cada arquero tiene su propio perfil, calendario e historial.'),
+    h('button', { class: 'sec', type: 'button', onclick: () => {
+      const id = String(Date.now());
+      r.lista.push({ id, nombre: '' });
+      usar(id);
+    } }, 'Agregar arquero'),
+    r.lista.length > 1 && h('button', { class: 'enlace peligro', type: 'button', onclick: async () => {
+      const i = r.lista.findIndex(x => x.id === r.actual);
+      if (!await confirmar('Eliminar arquero', `Se borrarán para siempre los datos de ${rotulo(r.lista[i], i)}. Exporta un respaldo antes si los quieres conservar.`, 'Eliminar')) return;
+      const id = r.actual;
+      r.lista.splice(i, 1);
+      db.borrarBase(id);
+      usar(r.lista[0].id);
+    } }, 'Eliminar este arquero'));
 }
 
 export async function crearRespaldo() {
@@ -76,7 +107,7 @@ export function validarRespaldo(r) {
   return lista(d.kv, x => x.k === 'ajustes' ? texto(x.v?.fechaInicio) && Array.isArray(x.v.diasGym) && Array.isArray(x.v.perfil?.lesiones) : x.k === 'activa' && (x.v === null || Array.isArray(x.v.pasos)))
     && lista(d.semanas, x => texto(x.lunes) && Array.isArray(x.gym) && Array.isArray(x.cancha))
     && lista(d.sesiones, x => texto(x.id) && texto(x.fecha) && texto(x.lunes) && lista(x.ejercicios, e => Array.isArray(e.hechas)))
-    && lista(d.saltos, x => typeof x.id === 'number' && texto(x.fecha) && typeof x.cm === 'number');
+    && lista(d.saltos, x => typeof x.id === 'number' && texto(x.fecha) && typeof (x.valor ?? x.cm) === 'number');
 }
 
 async function importar(estado, entrada) {
@@ -86,7 +117,7 @@ async function importar(estado, entrada) {
   let r;
   try { r = JSON.parse(await archivo.text()); } catch (e) { r = null; }
   if (!validarRespaldo(r)) return aviso('Ese archivo no es un respaldo válido de Arquero Gym.');
-  if (!await confirmar('Importar respaldo', `Reemplazará los datos actuales por ${r.datos.sesiones.length} sesiones y ${r.datos.saltos.length} saltos.`, 'Reemplazar')) return;
+  if (!await confirmar('Importar respaldo', `Reemplazará los datos actuales por ${r.datos.sesiones.length} sesiones y ${r.datos.saltos.length} mediciones.`, 'Reemplazar')) return;
   await db.reemplazarTodo(r.datos);
   await estado.cargar();
   estado.pintar();

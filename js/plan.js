@@ -127,10 +127,25 @@ export function construirSesion(estado, clave, lunes, f) {
   return pasos;
 }
 
+// Control de bienestar: cada respuesta vale 0 (bien), 1 (regular) o 2 (mal).
+export function evaluarBienestar(b) {
+  if (!b) return { aligerar: false, sinSaltos: false };
+  const valores = [b.sueno, b.cansancio, b.musculos];
+  return { aligerar: valores.includes(2) || valores.reduce((a, v) => a + v, 0) >= 2, sinSaltos: !!b.dolor };
+}
+
+export function aplicarBienestar(pasos, b) {
+  const { aligerar, sinSaltos } = evaluarBienestar(b);
+  return pasos
+    .filter(p => !(sinSaltos && p.tipo === 'salto'))
+    .map(p => !aligerar || p.tipo === 'calentamiento' || p.tipo === 'movilidad' ? p
+      : { ...p, series: Math.max(1, p.series - 1), rpe: Math.max(3, p.rpe - 1) });
+}
+
 // Historial de un ejercicio, del más antiguo al más nuevo.
 export function historial(estado, id) {
   return estado.sesiones
-    .flatMap(s => s.ejercicios.filter(e => e.id === id && e.hechas.length).map(e => ({ ...e, fecha: s.fecha, inicio: s.inicio, descarga: s.descarga })))
+    .flatMap(s => s.ejercicios.filter(e => e.id === id && e.hechas.length).map(e => ({ ...e, fecha: s.fecha, inicio: s.inicio, descarga: s.descarga || s.aligerada })))
     .sort((a, b) => a.fecha.localeCompare(b.fecha) || a.inicio - b.inicio);
 }
 

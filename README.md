@@ -74,6 +74,13 @@ Si la app muestra "No se pudo abrir la app", casi siempre es una coma o comilla 
 - Semanas 4 y 8: descarga y test de salto. Al terminar la 8 empieza un nuevo ciclo con tu historial.
 - Para que otra persona use una réplica, basta con que la instale en su teléfono y complete Ajustes.
 
+## Funciones para el seguimiento
+
+- **Bienestar:** antes de cada sesión pregunta por sueño, cansancio y dolor. Si llegas mal, quita una serie y baja 1 punto de RPE; con dolor articular, además quita los saltos. Se puede omitir.
+- **Tests:** en Progreso. Se editan en `tests` dentro de `data/programa.json`.
+- **Reporte:** **Progreso → Enviar reporte al entrenador** arma un texto de 7 días o 4 semanas para compartir o enviar por correo. Tú lo envías; la app no manda nada sola.
+- **Varios arqueros:** en Ajustes. El respaldo exporta solo el arquero activo. El reporte y el respaldo contienen datos personales: compártelos solo con quien corresponda.
+
 ## Publicar en GitHub Pages
 
 Con una cuenta gratuita, el repositorio debe ser **público**: se publica el código, no tus datos de entrenamiento.

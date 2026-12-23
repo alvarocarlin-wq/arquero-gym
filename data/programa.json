@@ -37,6 +37,15 @@
     "ingle":   {"nombre": "Ingle o aductor", "quitar": ["copenhague", "salto_lateral", "cosaca"], "reemplazar": {"zancada_lateral": "subida_cajon"}}
   },
 
+  "tests": [
+    {"id": "vertical", "nombre": "Salto vertical", "unidad": "cm", "min": 5, "max": 150, "como": "De pie junto a una pared, marca hasta dónde llegas con el brazo estirado. Salta y vuelve a marcar. La diferencia es tu salto. Usa el mejor de 3 intentos."},
+    {"id": "lateral_izq", "nombre": "Salto lateral izquierdo", "unidad": "cm", "min": 20, "max": 350, "como": "Desde el pie derecho salta hacia la izquierda y cae con dos pies. Mide desde la salida hasta el pie más cercano. Mejor de 3."},
+    {"id": "lateral_der", "nombre": "Salto lateral derecho", "unidad": "cm", "min": 20, "max": 350, "como": "Desde el pie izquierdo salta hacia la derecha y cae con dos pies. Mide desde la salida hasta el pie más cercano. Mejor de 3."},
+    {"id": "largo", "nombre": "Salto largo sin carrera", "unidad": "cm", "min": 30, "max": 400, "como": "Con los pies juntos tras una línea, salta hacia adelante. Mide hasta el talón más cercano. Mejor de 3."},
+    {"id": "sprint10", "nombre": "Sprint de 10 metros", "unidad": "s", "min": 1, "max": 10, "menorEsMejor": true, "como": "Partida detenida. Cronometra 10 metros medidos, idealmente con video. Mejor de 2 con 2 minutos de descanso."},
+    {"id": "colgado", "nombre": "Colgado en barra", "unidad": "s", "min": 1, "max": 600, "como": "Cuelga de una barra firme con brazos estirados. Anota los segundos hasta soltarte."}
+  ],
+
   "calentamiento": [
     {"id": "trote",          "series": 1, "reps": 3,  "unidad": "min", "descanso": 0,  "rpe": 3},
     {"id": "cadera_9090",    "series": 1, "reps": 6,  "porLado": true, "descanso": 0,  "rpe": 3},

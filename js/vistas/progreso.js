@@ -1,8 +1,9 @@
 import * as db from '../db.js';
 import * as P from '../plan.js';
 import { h, aviso, confirmar, num } from '../ui.js';
+import { abrirReporte } from '../reporte.js';
 
-let elegido = null;
+let elegido = null, testElegido = 'vertical';
 
 export function progresoVista(estado) {
   const ids = Object.keys(estado.prog.ejercicios).filter(id => P.historial(estado, id).some(e => P.pesoMax(e) > 0));
@@ -13,35 +14,43 @@ export function progresoVista(estado) {
   if (elegido) selector.value = elegido;
   const pesos = elegido ? P.historial(estado, elegido).filter(e => P.pesoMax(e) > 0).map(e => ({ fecha: e.fecha, v: P.pesoMax(e) })) : [];
 
-  const cm = h('input', { type: 'number', min: 5, max: 150, step: 'any', inputmode: 'decimal', id: 'salto-cm' });
-  const dia = h('input', { type: 'date', value: P.hoy(), max: P.hoy(), id: 'salto-fecha' });
+  const tests = estado.prog.tests;
+  const test = tests.find(t => t.id === testElegido) || tests[0];
+  const medidas = estado.saltos.filter(s => (s.tipo || 'vertical') === test.id).map(s => ({ ...s, v: s.valor ?? s.cm }));
+  const selTest = h('select', { 'aria-label': 'Test', id: 'test', onchange: e => { testElegido = e.target.value; estado.pintar(); } },
+    tests.map(t => h('option', { value: t.id }, t.nombre)));
+  selTest.value = test.id;
+  const valor = h('input', { type: 'number', min: test.min, max: test.max, step: 'any', inputmode: 'decimal', id: 'test-valor' });
+  const dia = h('input', { type: 'date', value: P.hoy(), max: P.hoy(), id: 'test-fecha' });
   const form = h('form', { onsubmit: async e => {
     e.preventDefault();
-    const v = Number(cm.value);
-    if (!(v >= 5 && v <= 150) || !dia.value) return aviso('Escribe un salto entre 5 y 150 cm y su fecha.');
-    const r = { id: Date.now(), fecha: dia.value, cm: v };
+    const v = Number(valor.value);
+    if (!(v >= test.min && v <= test.max) || !dia.value) return aviso(`Escribe un valor entre ${test.min} y ${test.max} ${test.unidad} y su fecha.`);
+    const r = { id: Date.now(), fecha: dia.value, tipo: test.id, valor: v };
     await db.guardar('saltos', r);
     estado.saltos.push(r);
     estado.saltos.sort((a, b) => a.fecha.localeCompare(b.fecha));
     estado.pintar();
   } },
-    h('label', { for: 'salto-cm' }, 'Salto (cm)'), cm,
-    h('label', { for: 'salto-fecha' }, 'Fecha'), dia,
-    h('button', { class: 'pri', type: 'submit' }, 'Guardar salto'));
+    h('label', { for: 'test-valor' }, `Resultado (${test.unidad})`), valor,
+    h('label', { for: 'test-fecha' }, 'Fecha'), dia,
+    h('button', { class: 'pri', type: 'submit' }, 'Guardar resultado'));
 
   return [
     h('header', { class: 'cabecera' }, h('h1', {}, 'Progreso')),
     h('p', { class: 'sub' }, `${estado.sesiones.length} sesiones guardadas`),
+    h('button', { class: 'pri', type: 'button', onclick: () => abrirReporte(estado) }, 'Enviar reporte al entrenador'),
     h('section', { class: 'tarjeta' }, h('h2', {}, 'Peso por ejercicio (kg)'),
       ids.length ? [selector, grafico(pesos, 'kg'), tabla(pesos, 'kg')] : h('p', {}, 'Cuando guardes una sesión con pesos, aquí verás tu avance.')),
-    h('section', { class: 'tarjeta' }, h('h2', {}, 'Salto vertical (cm)'),
-      estado.saltos.length ? [grafico(estado.saltos.map(s => ({ fecha: s.fecha, v: s.cm })), 'cm')] : h('p', {}, 'Aún no hay mediciones.'),
-      h('details', {}, h('summary', {}, 'Cómo medirlo'), h('p', {}, 'De pie junto a una pared, marca hasta dónde llegas con el brazo estirado. Salta y vuelve a marcar. La diferencia en centímetros es tu salto. Usa el mejor de 3 intentos.')),
+    h('section', { class: 'tarjeta' }, h('h2', {}, 'Tests físicos'), selTest,
+      test.menorEsMejor && h('p', { class: 'nota' }, 'En este test, un número menor es mejor.'),
+      medidas.length ? grafico(medidas, test.unidad) : h('p', {}, 'Aún no hay mediciones.'),
+      h('details', {}, h('summary', {}, 'Cómo medirlo'), h('p', {}, test.como)),
       form,
-      estado.saltos.length > 0 && h('ul', { class: 'registros' }, [...estado.saltos].reverse().map(s => h('li', {},
-        h('span', {}, `${P.corta(s.fecha)} · ${num(s.cm)} cm`),
+      medidas.length > 0 && h('ul', { class: 'registros' }, [...medidas].reverse().map(s => h('li', {},
+        h('span', {}, `${P.corta(s.fecha)} · ${num(s.v)} ${test.unidad}`),
         h('button', { class: 'enlace peligro', type: 'button', onclick: async () => {
-          if (!await confirmar('Borrar medición', `¿Borrar ${num(s.cm)} cm del ${P.corta(s.fecha)}?`, 'Borrar')) return;
+          if (!await confirmar('Borrar medición', `¿Borrar ${num(s.v)} ${test.unidad} del ${P.corta(s.fecha)}?`, 'Borrar')) return;
           await db.borrar('saltos', s.id);
           estado.saltos = estado.saltos.filter(x => x.id !== s.id);
           estado.pintar();
@@ -59,7 +68,7 @@ function tabla(datos, unidad) {
 function grafico(datos, unidad) {
   const W = 340, H = 200, iz = 40, de = 16, ar = 22, ab = 28;
   const valores = datos.map(d => d.v);
-  const paso = [1, 2, 5, 10, 20, 50, 100].find(p => (Math.max(...valores) - Math.min(...valores)) / p <= 3) || 100;
+  const paso = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100].find(p => (Math.max(...valores) - Math.min(...valores)) / p <= 3) || 100;
   const min = Math.max(0, Math.floor(Math.min(...valores) / paso) * paso - paso);
   const max = Math.ceil(Math.max(...valores) / paso) * paso + paso;
   const x = i => datos.length === 1 ? (iz + W - de) / 2 : iz + i * (W - iz - de) / (datos.length - 1);
@@ -71,7 +80,7 @@ function grafico(datos, unidad) {
     puntos.forEach((c, j) => c.setAttribute('r', j === i ? 6.5 : 4));
   };
   const rejilla = [];
-  for (let v = min; v <= max; v += paso) rejilla.push(
+  for (let v = min; v <= max + paso / 2; v += paso) rejilla.push(
     h('line', { x1: iz, x2: W - de, y1: y(v), y2: y(v), class: 'guia' }),
     h('text', { x: iz - 6, y: y(v) + 4, 'text-anchor': 'end' }, num(v)));
   datos.forEach((d, i) => puntos.push(h('circle', { cx: x(i), cy: y(d.v), r: 4, class: 'punto' })));

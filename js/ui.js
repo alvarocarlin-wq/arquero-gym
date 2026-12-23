@@ -34,7 +34,7 @@ setInterval(() => {
   }
 }, 800);
 
-export function dialogo(titulo, contenido, botones = []) {
+export function dialogo(titulo, contenido, botones = [], alCerrar) {
   const d = h('dialog', {});
   const cerrar = () => { d.close(); d.remove(); };
   d.append(
@@ -42,7 +42,7 @@ export function dialogo(titulo, contenido, botones = []) {
     h('div', { class: 'cuerpo' }, contenido),
     h('footer', {}, botones.map(b => h('button', { type: 'button', class: b.clase || 'sec', onclick: async () => { cerrar(); await b.accion?.(); } }, b.texto)))
   );
-  d.addEventListener('cancel', () => d.remove());
+  d.addEventListener('close', () => { d.remove(); alCerrar?.(); });
   document.body.append(d);
   d.showModal();
   return cerrar;
