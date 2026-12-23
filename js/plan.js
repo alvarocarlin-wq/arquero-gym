@@ -1,0 +1,151 @@
+// Reglas del programa: fechas, calendario semanal, cargas y progresión.
+export const DIAS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+
+export function iso(d) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+export function fecha(s) { const [a, m, d] = s.split('-').map(Number); return new Date(a, m - 1, d); }
+export function sumar(s, n) { const d = fecha(s); d.setDate(d.getDate() + n); return iso(d); }
+export const diaSemana = s => (fecha(s).getDay() + 6) % 7;            // 0 = lunes
+export const lunesDe = s => sumar(s, -diaSemana(s));
+export const hoy = () => iso(new Date());
+export const corta = s => fecha(s).toLocaleDateString('es', { day: 'numeric', month: 'short' });
+
+export function infoSemana(estado, lunes) {
+  const idx = Math.round((fecha(lunes) - fecha(lunesDe(estado.ajustes.fechaInicio))) / 6048e5);
+  return { idx, lunes, ciclo: Math.floor(idx / 8) + 1, n: (((idx % 8) + 8) % 8) + 1 };
+}
+
+export function config(estado, lunes) {
+  const a = estado.ajustes;
+  return estado.semanas[lunes] || { lunes, cancha: [], partido: a.partido, gym: a.diasGym, pretemporada: false, porDefecto: true };
+}
+
+const esPartido = (estado, f) => config(estado, lunesDe(f)).partido === diaSemana(f);
+
+export function distancias(estado, f) {
+  let hasta = 99, desde = 99;
+  for (let i = 0; i < 8; i++) if (esPartido(estado, sumar(f, i))) { hasta = i; break; }
+  for (let i = 1; i < 8; i++) if (esPartido(estado, sumar(f, -i))) { desde = i; break; }
+  return { hasta, desde };
+}
+
+export function permitidas({ hasta, desde }) {
+  if (hasta === 0) return [];
+  if (hasta === 1) return ['B'];
+  if (desde === 1) return ['B', 'M'];
+  if (hasta === 2) return ['B', 'C'];
+  return ['A', 'B', 'C'];
+}
+
+export const hecha = (estado, lunes, clave) => estado.sesiones.find(s => s.lunes === lunes && s.sesion === clave);
+
+// Devuelve, para los 7 días, qué sesión de gimnasio corresponde.
+export function planSemana(estado, lunes) {
+  const cfg = config(estado, lunes);
+  const dias = DIAS.map((nombre, i) => {
+    const f = sumar(lunes, i);
+    return {
+      nombre, fecha: f, cancha: cfg.cancha.includes(i), partido: cfg.partido === i,
+      gym: cfg.gym.includes(i), sesion: null,
+      hechas: estado.sesiones.filter(s => s.fecha === f), ...distancias(estado, f)
+    };
+  });
+  const realizadas = new Set(estado.sesiones.filter(s => s.lunes === lunes).map(s => s.sesion));
+  const actual = lunes === lunesDe(hoy());
+  const libres = dias.filter(d => d.gym && !d.hechas.length && !(actual && d.fecha < hoy()) && !d.partido);
+  const faltan = ['A', 'B', 'C'].filter(k => !realizadas.has(k));
+
+  // Prueba todas las combinaciones y se queda con la mejor.
+  let mejor = { puntos: -1, plan: [] };
+  (function probar(i, plan, usadas, puntos) {
+    if (i === libres.length) { if (puntos > mejor.puntos) mejor = { puntos, plan: [...plan] }; return; }
+    const d = libres[i];
+    for (const k of [...permitidas(d), null]) {
+      if (k && k !== 'M' && (!faltan.includes(k) || usadas.has(k))) continue;
+      let p = 0;
+      if (k && k !== 'M') p = 100 + (k === 'A' ? Math.min(d.hasta, 7) * 3 - i : k === 'C' ? -Math.abs(i - 2) : -Math.abs(i - 1));
+      else if (k === 'M') p = 1;
+      if (k && k !== 'M') usadas.add(k);
+      plan[i] = k;
+      probar(i + 1, plan, usadas, puntos + p);
+      if (k && k !== 'M') usadas.delete(k);
+    }
+  })(0, [], new Set(), 0);
+  libres.forEach((d, i) => { d.sesion = mejor.plan[i] || (d.hasta > 1 ? 'M' : null); });
+
+  const pendientes = faltan.filter(k => !dias.some(d => d.sesion === k));
+  return { cfg, dias, pendientes };
+}
+
+const medio = v => Math.round(v * 2) / 2;
+
+export const perfilEdad = (prog, edad) => prog.edades.find(e => edad <= e.hasta) || prog.edades[prog.edades.length - 1];
+
+// Arma la lista de ejercicios de una sesión con series, repeticiones y esfuerzo ajustados.
+export function construirSesion(estado, clave, lunes, f) {
+  const prog = estado.prog, perfil = estado.ajustes.perfil;
+  const semana = prog.semanas[infoSemana(estado, lunes).n - 1];
+  const pre = config(estado, lunes).pretemporada;
+  const nivel = prog.niveles[perfil.nivel] || prog.niveles.principiante;
+  const edad = perfilEdad(prog, perfil.edad || 18);
+  const lesiones = perfil.lesiones.map(l => prog.lesiones[l]).filter(Boolean);
+  const { hasta } = distancias(estado, f);
+  const vispera = hasta === 1;
+  const sesion = prog.sesiones[clave];
+  const items = [
+    ...(clave === 'M' ? [] : prog.calentamiento.map(e => ({ ...e, bloque: 'Calentamiento', tipo: 'calentamiento' }))),
+    ...sesion.bloques.flatMap(b => b.ejercicios.map(e => ({ ...e, bloque: b.nombre })))
+  ];
+
+  const pasos = [];
+  for (const it of items) {
+    let id = (edad.reemplazar || {})[it.id] || it.id;
+    for (const l of lesiones) id = l.reemplazar[id] || id;
+    if (lesiones.some(l => l.quitar.includes(id))) continue;
+    if (hasta === 2 && id === 'nordico') continue;
+    if (pasos.some(p => p.id === id && p.bloque === it.bloque)) continue;
+
+    let { series, reps, rpe } = it;
+    const fijo = it.tipo === 'calentamiento' || it.tipo === 'movilidad';
+    if (!fijo) {
+      if (it.tipo === 'principal') { series = semana.series; reps = semana.reps + (it.reps - 8); }
+      else if (it.tipo === 'salto') {
+        series = semana.descarga ? 2 : it.series;
+        reps = Math.max(2, Math.round(it.reps * semana.saltos * edad.factorSaltos * (pre ? prog.pretemporada.factorSaltos : 1)));
+      } else if (semana.series <= 2) series = Math.min(it.series, 2);
+      if (pre && !semana.descarga && it.tipo !== 'accesorio') series += prog.pretemporada.seriesExtra;
+      rpe = it.rpe + (semana.rpe - 7) + nivel.rpeExtra + (pre ? prog.pretemporada.rpeExtra : 0);
+      rpe = Math.max(3, medio(Math.min(rpe, nivel.rpeMax, edad.rpeMax)));
+      if (vispera) { series = Math.min(series, 2); rpe = Math.max(3, rpe - 1); }
+    }
+    pasos.push({
+      id, bloque: it.bloque, tipo: it.tipo, series, reps, rpe, unidad: it.unidad || 'reps',
+      porLado: !!it.porLado, descanso: it.descanso, hechas: [], sensacion: null
+    });
+  }
+  return pasos;
+}
+
+// Historial de un ejercicio, del más antiguo al más nuevo.
+export function historial(estado, id) {
+  return estado.sesiones
+    .flatMap(s => s.ejercicios.filter(e => e.id === id && e.hechas.length).map(e => ({ ...e, fecha: s.fecha, inicio: s.inicio, descarga: s.descarga })))
+    .sort((a, b) => a.fecha.localeCompare(b.fecha) || a.inicio - b.inicio);
+}
+
+export const pesoMax = e => Math.max(0, ...e.hechas.map(h => h.peso || 0));
+
+export function pesoSugerido(estado, id, descarga) {
+  const h = historial(estado, id).filter(e => pesoMax(e) > 0);
+  if (!h.length) return null;
+  const ult = h[h.length - 1];
+  const normal = h.filter(e => !e.descarga).pop() || ult;
+  const inc = estado.prog.ejercicios[id]?.incremento || 2.5;
+  const base = pesoMax(normal);
+  const completo = normal.hechas.length >= normal.series && normal.hechas.every(x => x.reps >= normal.reps);
+  let peso = base, motivo = 'repite el último peso';
+  if (descarga) { peso = Math.max(inc, Math.round(base * 0.9 / inc) * inc); motivo = 'semana de descarga'; }
+  else if (completo && normal.sensacion && normal.sensacion !== 'duro') { peso = base + inc; motivo = 'completaste todo: sube'; }
+  return { ultimo: pesoMax(ult), peso, motivo, fecha: ult.fecha };
+}

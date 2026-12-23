@@ -1,0 +1,287 @@
+import * as db from '../db.js';
+import * as P from '../plan.js';
+import { h, animacion, dialogo, confirmar, aviso, sonar, vibrar, num, prepararAudio } from '../ui.js';
+
+// ------------------------------------------------------------ descanso
+let reloj = null;
+
+export function iniciarDescansoGuardado(estado) {
+  if (estado.activa?.reloj) mostrarReloj(estado);
+}
+
+function ponerReloj(estado, segundos, titulo) {
+  estado.activa.reloj = { fin: Date.now() + segundos * 1000, titulo };
+  estado.guardarActiva();
+  mostrarReloj(estado);
+}
+
+function quitarReloj(estado) {
+  clearInterval(reloj);
+  document.getElementById('descanso').hidden = true;
+  if (estado.activa?.reloj) { delete estado.activa.reloj; estado.guardarActiva(); }
+}
+
+function mostrarReloj(estado) {
+  const caja = document.getElementById('descanso');
+  const cifra = h('p', { class: 'cifra', role: 'timer' });
+  const titulo = h('p', { class: 'titulo' }, estado.activa.reloj.titulo);
+  const cerrar = h('button', { class: 'pri', type: 'button', onclick: () => quitarReloj(estado) }, 'Saltar');
+  const mas = h('button', { class: 'sec', type: 'button', onclick: () => {
+    const r = estado.activa.reloj;
+    r.fin = Math.max(r.fin, Date.now()) + 15000;
+    estado.guardarActiva();
+    mostrarReloj(estado);
+  } }, '+15 s');
+  caja.replaceChildren(titulo, cifra, h('div', { class: 'fila' }, mas, cerrar));
+  caja.hidden = false;
+  clearInterval(reloj);
+  let avisado = estado.activa.reloj.fin <= Date.now();
+  const tic = () => {
+    if (!estado.activa?.reloj) return quitarReloj(estado);
+    const s = Math.max(0, Math.ceil((estado.activa.reloj.fin - Date.now()) / 1000));
+    cifra.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+    if (s === 0) {
+      titulo.textContent = '¡Tiempo! A la siguiente serie';
+      cerrar.textContent = 'Seguir';
+      mas.hidden = true;
+      caja.classList.add('fin');
+      if (!avisado) { avisado = true; if (estado.ajustes.sonido) sonar(); vibrar(); }
+      clearInterval(reloj);
+    }
+  };
+  caja.classList.remove('fin');
+  reloj = setInterval(tic, 250);
+  tic();
+}
+
+// ------------------------------------------------------------ inicio de sesión
+export async function empezar(estado, clave, lunes = P.lunesDe(P.hoy())) {
+  prepararAudio();
+  if (!estado.ajustes.perfil.edad) {
+    aviso('Primero indica la edad del arquero.');
+    location.hash = 'hoy';
+    return;
+  }
+  if (estado.activa && !await confirmar('Hay una sesión en curso', '¿Descartarla y empezar otra? Se perderán sus series.', 'Descartar')) {
+    location.hash = 'hoy';
+    return;
+  }
+  const f = P.hoy();
+  const { hasta } = P.distancias(estado, f);
+  if (hasta === 0 && !await confirmar('Hoy es día de partido', '¿Seguro que quieres entrenar en el gimnasio?', 'Entrenar igual')) return;
+  if (hasta === 1 && (clave === 'A' || clave === 'C') &&
+      !await confirmar('Mañana hay partido', 'Esta sesión carga las piernas. Se recomienda la sesión B o descansar.', 'Hacerla igual')) return;
+  quitarReloj(estado);
+  const info = P.infoSemana(estado, lunes);
+  estado.activa = {
+    sesion: clave, lunes, fecha: f, inicio: Date.now(), ciclo: info.ciclo, n: info.n,
+    descarga: !!estado.prog.semanas[info.n - 1].descarga, idx: 0,
+    pasos: P.construirSesion(estado, clave, lunes, f)
+  };
+  await estado.guardarActiva();
+  if (location.hash === '#hoy') estado.pintar(); else location.hash = 'hoy';
+}
+
+// ------------------------------------------------------------ pantalla Hoy
+export function hoyVista(estado) {
+  if (estado.activa) return sesionVista(estado);
+  const f = P.hoy();
+  const lunes = P.lunesDe(f);
+  const info = P.infoSemana(estado, lunes);
+  const cabecera = h('header', { class: 'cabecera' }, h('h1', {}, 'Hoy'),
+    h('p', {}, fechaLarga(f)));
+  const salida = [cabecera];
+
+  if (!estado.ajustes.perfil.edad) salida.push(perfilRapido(estado));
+
+  if (info.idx < 0) {
+    salida.push(h('div', { class: 'tarjeta' }, h('h2', {}, 'El programa aún no comienza'),
+      h('p', {}, `Empieza el ${P.corta(estado.ajustes.fechaInicio)}. Puedes cambiar la fecha en Ajustes.`)));
+    return salida;
+  }
+
+  const semana = estado.prog.semanas[info.n - 1];
+  const plan = P.planSemana(estado, lunes);
+  const dia = plan.dias[P.diaSemana(f)];
+  salida.push(h('p', { class: 'sub' }, `Ciclo ${info.ciclo} · Semana ${info.n} de 8 · ${semana.objetivo}${plan.cfg.pretemporada ? ' · Pretemporada' : ''}`));
+
+  if (plan.cfg.porDefecto) salida.push(h('div', { class: 'tarjeta atencion' },
+    h('p', {}, 'Esta semana no está programada: indica los días de cancha y de partido.'),
+    h('a', { class: 'boton sec', href: '#programa' }, 'Programar semana')));
+
+  if (semana.test && !estado.saltos.some(s => P.lunesDe(s.fecha) === lunes)) salida.push(h('div', { class: 'tarjeta atencion' },
+    h('p', {}, 'Semana de test: mide tu salto vertical antes de una sesión.'),
+    h('a', { class: 'boton sec', href: '#progreso' }, 'Registrar salto')));
+
+  if (dia.hechas.length) {
+    salida.push(h('div', { class: 'tarjeta' }, h('h2', {}, '✔ Sesión de hoy completada'),
+      h('p', {}, dia.hechas.map(s => estado.prog.sesiones[s.sesion]?.nombre).join(', '))));
+  } else if (dia.sesion) {
+    salida.push(tarjetaSesion(estado, dia.sesion, lunes, f, true));
+  } else {
+    const prox = plan.dias.find(d => d.fecha > f && d.sesion);
+    salida.push(h('div', { class: 'tarjeta' },
+      h('h2', {}, dia.partido ? 'Día de partido' : 'Hoy no toca gimnasio'),
+      h('p', {}, dia.cancha ? 'Hoy hay cancha.' : 'Aprovecha para descansar.'),
+      prox && h('p', {}, `Próxima: ${prox.nombre} ${P.corta(prox.fecha)}, ${estado.prog.sesiones[prox.sesion].nombre}.`)));
+  }
+
+  salida.push(h('h2', {}, 'Elegir otra sesión'), h('div', { class: 'rejilla' },
+    Object.entries(estado.prog.sesiones).map(([k, s]) => h('button', { class: 'sec', type: 'button', onclick: () => empezar(estado, k) },
+      `${k} · ${s.nombre}${P.hecha(estado, lunes, k) ? ' ✔' : ''}`))));
+  return salida;
+}
+
+const fechaLarga = f => {
+  const t = P.fecha(f).toLocaleDateString('es', { weekday: 'long', day: 'numeric', month: 'long' });
+  return t[0].toUpperCase() + t.slice(1);
+};
+
+function tarjetaSesion(estado, clave, lunes, f) {
+  const s = estado.prog.sesiones[clave];
+  const pasos = P.construirSesion(estado, clave, lunes, f);
+  return h('div', { class: 'tarjeta destacada' },
+    h('p', { class: 'etiqueta' }, `Sesión ${clave} · carga ${s.carga}`),
+    h('h2', {}, s.nombre),
+    h('ol', { class: 'lista-pasos' }, pasos.filter(p => p.bloque !== 'Calentamiento').map(p =>
+      h('li', {}, `${estado.prog.ejercicios[p.id].nombre} · ${p.series} × ${p.reps}${p.unidad === 'reps' ? '' : ' ' + p.unidad}`))),
+    h('button', { class: 'pri grande', type: 'button', onclick: () => empezar(estado, clave, lunes) }, 'Empezar sesión'));
+}
+
+function perfilRapido(estado) {
+  const edad = h('input', { type: 'number', min: 8, max: 99, inputmode: 'numeric', id: 'edad-rapida' });
+  const nivel = h('select', { id: 'nivel-rapido' }, Object.keys(estado.prog.niveles).map(n => h('option', { value: n }, n)));
+  nivel.value = estado.ajustes.perfil.nivel;
+  return h('form', { class: 'tarjeta atencion', onsubmit: async e => {
+    e.preventDefault();
+    const v = Number(edad.value);
+    if (!(v >= 8 && v <= 99)) return aviso('Escribe una edad entre 8 y 99.');
+    Object.assign(estado.ajustes.perfil, { edad: v, nivel: nivel.value });
+    await estado.guardarAjustes();
+    estado.pintar();
+  } },
+    h('h2', {}, 'Antes de empezar'),
+    h('label', { for: 'edad-rapida' }, 'Edad del arquero'), edad,
+    h('label', { for: 'nivel-rapido' }, 'Nivel en el gimnasio'), nivel,
+    h('p', { class: 'nota' }, 'Con estos datos se ajustan cargas y saltos. Un principiante debe aprender la técnica con un entrenador presente.'),
+    h('button', { class: 'pri', type: 'submit' }, 'Guardar'));
+}
+
+// ------------------------------------------------------------ sesión guiada
+function sesionVista(estado) {
+  const a = estado.activa;
+  const total = a.pasos.length;
+  const paso = a.pasos[a.idx];
+  const ej = estado.prog.ejercicios[paso.id];
+  const hechas = paso.hechas.length;
+  const unidad = { reps: 'reps', s: 'segundos', m: 'metros', min: 'minutos' }[paso.unidad] || paso.unidad;
+  const sug = ej.carga ? P.pesoSugerido(estado, paso.id, a.descarga) : null;
+  const previo = paso.hechas[hechas - 1];
+  const valor = {
+    peso: previo ? previo.peso : paso.peso ?? sug?.peso ?? 0,
+    reps: previo ? previo.reps : paso.reps
+  };
+  const guardar = () => estado.guardarActiva();
+  const ir = i => { a.idx = i; guardar(); estado.pintar(); scrollTo(0, 0); };
+
+  const contador = (etiqueta, campo, salto) => {
+    const entrada = h('input', { type: 'number', inputmode: 'decimal', min: 0, step: 'any', value: valor[campo], id: 'v-' + campo,
+      onchange: e => { valor[campo] = Math.max(0, Number(e.target.value) || 0); e.target.value = valor[campo]; if (campo === 'peso') { paso.peso = valor.peso; guardar(); } } });
+    const mover = s => () => { valor[campo] = Math.max(0, Math.round((valor[campo] + s) * 100) / 100); entrada.value = valor[campo]; if (campo === 'peso') { paso.peso = valor.peso; guardar(); } };
+    return h('div', { class: 'contador' }, h('label', { for: 'v-' + campo }, etiqueta),
+      h('button', { type: 'button', 'aria-label': `Menos ${etiqueta}`, onclick: mover(-salto) }, '−'), entrada,
+      h('button', { type: 'button', 'aria-label': `Más ${etiqueta}`, onclick: mover(salto) }, '+'));
+  };
+
+  const serieLista = () => {
+    paso.hechas.push({ peso: ej.carga ? valor.peso : 0, reps: valor.reps });
+    guardar();
+    const ultimo = a.idx === total - 1 && paso.hechas.length >= paso.series;
+    if (paso.descanso > 0 && !ultimo) ponerReloj(estado, paso.descanso, 'Descanso');
+    estado.pintar();
+  };
+
+  const cambiar = async () => {
+    const otra = estado.prog.ejercicios[ej.alternativa];
+    if (!otra) return;
+    if (hechas && !await confirmar('Cambiar ejercicio', 'Se borrarán las series marcadas en este ejercicio.', 'Cambiar')) return;
+    paso.id = ej.alternativa;
+    paso.hechas = [];
+    delete paso.peso;
+    guardar();
+    estado.pintar();
+  };
+
+  const completo = hechas >= paso.series;
+  return [
+    h('header', { class: 'cabecera sesion' },
+      h('p', {}, `Sesión ${a.sesion} · ${paso.bloque} · ${a.idx + 1} de ${total}`),
+      h('progress', { max: total, value: a.pasos.filter(p => p.hechas.length >= p.series).length, 'aria-label': 'Avance de la sesión' })),
+    h('h1', { class: 'nombre-ej' }, ej.nombre),
+    animacion(ej),
+    h('dl', { class: 'datos' },
+      dato('Series', paso.series),
+      dato((paso.unidad === 'reps' ? 'Reps' : unidad) + (paso.porLado ? ' / lado' : ''), paso.reps),
+      dato('Descanso', paso.descanso ? `${paso.descanso} s` : '—'),
+      dato('RPE', num(paso.rpe))),
+    h('div', { class: 'tarjeta' },
+      ej.carga && h('p', { class: 'ultima' }, sug
+        ? `Última vez: ${num(sug.ultimo)} kg (${P.corta(sug.fecha)}). Sugerido: ${num(sug.peso)} kg, ${sug.motivo}.`
+        : 'Primera vez: elige un peso cómodo y anótalo.'),
+      h('div', { class: 'contadores' }, ej.carga && contador('Peso (kg)', 'peso', ej.incremento || 2.5), contador(unidad, 'reps', 1)),
+      (paso.unidad === 's' || paso.unidad === 'min') && h('button', { class: 'sec', type: 'button',
+        onclick: () => ponerReloj(estado, paso.reps * (paso.unidad === 'min' ? 60 : 1), ej.nombre) }, `⏱ Cronometrar ${paso.reps} ${paso.unidad}`),
+      h('button', { class: completo ? 'sec grande' : 'pri grande', type: 'button', onclick: serieLista },
+        completo ? `✔ ${hechas} ${hechas === 1 ? 'serie hecha' : 'series hechas'} · añadir otra` : `Serie lista (${hechas + 1} de ${paso.series})`),
+      hechas > 0 && h('button', { class: 'enlace', type: 'button', onclick: () => { paso.hechas.pop(); guardar(); quitarReloj(estado); estado.pintar(); } }, 'Deshacer última serie'),
+      completo && paso.bloque !== 'Calentamiento' && h('fieldset', { class: 'sensacion' }, h('legend', {}, '¿Cómo se sintió?'),
+        [['facil', 'Fácil'], ['bien', 'Bien'], ['duro', 'Muy duro']].map(([v, t]) => h('button', {
+          type: 'button', class: paso.sensacion === v ? 'pri' : 'sec', 'aria-pressed': String(paso.sensacion === v),
+          onclick: () => { paso.sensacion = v; guardar(); estado.pintar(); } }, t)))),
+    h('div', { class: 'tarjeta' },
+      h('h2', {}, 'Claves técnicas'), h('ul', {}, ej.claves.map(c => h('li', {}, c))),
+      h('p', {}, h('strong', {}, 'Error común: '), ej.error),
+      h('button', { class: 'sec', type: 'button', onclick: cambiar }, `⇄ Cambiar por: ${estado.prog.ejercicios[ej.alternativa]?.nombre || '—'}`)),
+    h('div', { class: 'fila navegar' },
+      h('button', { class: 'sec', type: 'button', disabled: a.idx === 0, onclick: () => ir(a.idx - 1) }, '‹ Anterior'),
+      a.idx < total - 1
+        ? h('button', { class: completo ? 'pri' : 'sec', type: 'button', onclick: () => ir(a.idx + 1) }, 'Siguiente ›')
+        : h('button', { class: 'pri', type: 'button', onclick: () => terminar(estado) }, 'Terminar sesión')),
+    h('div', { class: 'fila' },
+      h('button', { class: 'enlace', type: 'button', onclick: () => listaPasos(estado, ir) }, 'Ver toda la sesión'),
+      a.idx < total - 1 && h('button', { class: 'enlace', type: 'button', onclick: () => terminar(estado) }, 'Terminar ahora'),
+      h('button', { class: 'enlace peligro', type: 'button', onclick: async () => {
+        if (!await confirmar('Descartar sesión', 'No se guardará nada de esta sesión.', 'Descartar')) return;
+        quitarReloj(estado); estado.activa = null; await estado.guardarActiva(); estado.pintar();
+      } }, 'Descartar'))
+  ];
+}
+
+const dato = (t, v) => h('div', {}, h('dt', {}, t), h('dd', {}, String(v)));
+
+function listaPasos(estado, ir) {
+  let cerrar;
+  cerrar = dialogo('Sesión completa', h('ol', { class: 'lista-pasos' }, estado.activa.pasos.map((p, i) =>
+    h('li', {}, h('button', { class: 'enlace', type: 'button', onclick: () => { cerrar(); ir(i); } },
+      `${p.hechas.length >= p.series ? '✔ ' : ''}${estado.prog.ejercicios[p.id].nombre} (${p.hechas.length}/${p.series})`)))));
+}
+
+async function terminar(estado) {
+  const a = estado.activa;
+  const faltan = a.pasos.filter(p => p.hechas.length < p.series).length;
+  const series = a.pasos.reduce((n, p) => n + p.hechas.length, 0);
+  if (!series) return aviso('Marca al menos una serie antes de terminar.');
+  if (faltan && !await confirmar('Terminar sesión', `Quedan ${faltan} ejercicios sin completar. ¿Guardar así?`, 'Guardar')) return;
+  const registro = {
+    id: `${a.fecha}-${a.sesion}-${a.inicio}`, sesion: a.sesion, lunes: a.lunes, fecha: a.fecha, inicio: a.inicio,
+    ciclo: a.ciclo, n: a.n, descarga: a.descarga, completa: !faltan,
+    ejercicios: a.pasos.filter(p => p.hechas.length).map(p => ({ id: p.id, series: p.series, reps: p.reps, hechas: p.hechas, sensacion: p.sensacion }))
+  };
+  await db.guardar('sesiones', registro);
+  estado.sesiones.push(registro);
+  quitarReloj(estado);
+  estado.activa = null;
+  await estado.guardarActiva();
+  estado.pintar();
+  dialogo('¡Sesión guardada!', h('p', {}, `${series} series en ${Math.max(1, Math.round((Date.now() - a.inicio) / 60000))} min.`), [{ texto: 'Cerrar', clase: 'pri' }]);
+}

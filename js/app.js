@@ -1,0 +1,66 @@
+import * as db from './db.js';
+import { hoy, lunesDe } from './plan.js';
+import { hoyVista, iniciarDescansoGuardado } from './vistas/hoy.js';
+import { programaVista } from './vistas/programa.js';
+import { ejerciciosVista } from './vistas/ejercicios.js';
+import { progresoVista } from './vistas/progreso.js';
+import { ajustesVista } from './vistas/ajustes.js';
+import { h, pantallaEncendida } from './ui.js';
+
+const VISTAS = { hoy: hoyVista, programa: programaVista, ejercicios: ejerciciosVista, progreso: progresoVista, ajustes: ajustesVista };
+
+export const ajustesIniciales = () => ({
+  fechaInicio: lunesDe(hoy()), diasGym: [0, 2, 4], partido: null, sonido: true,
+  tema: matchMedia('(prefers-color-scheme: dark)').matches ? 'oscuro' : 'claro',
+  perfil: { nombre: '', edad: null, nivel: 'principiante', lesiones: [] }
+});
+
+const estado = {
+  prog: null, ajustes: null, semanas: {}, sesiones: [], saltos: [], activa: null,
+
+  async cargar() {
+    const kv = Object.fromEntries((await db.todos('kv')).map(r => [r.k, r.v]));
+    const base = ajustesIniciales();
+    this.ajustes = { ...base, ...kv.ajustes, perfil: { ...base.perfil, ...kv.ajustes?.perfil } };
+    if (!kv.ajustes) await this.guardarAjustes();
+    this.activa = kv.activa || null;
+    this.semanas = Object.fromEntries((await db.todos('semanas')).map(s => [s.lunes, s]));
+    this.sesiones = await db.todos('sesiones');
+    this.saltos = (await db.todos('saltos')).sort((a, b) => a.fecha.localeCompare(b.fecha));
+    this.aplicarTema();
+  },
+  guardarAjustes() { return db.guardar('kv', { k: 'ajustes', v: this.ajustes }); },
+  guardarActiva() { return db.guardar('kv', { k: 'activa', v: this.activa }); },
+  async guardarSemana(cfg) { this.semanas[cfg.lunes] = cfg; await db.guardar('semanas', cfg); },
+  aplicarTema() { document.documentElement.dataset.tema = this.ajustes.tema; },
+  pintar
+};
+
+function pintar() {
+  const nombre = location.hash.slice(1) in VISTAS ? location.hash.slice(1) : 'hoy';
+  for (const a of document.querySelectorAll('#nav a')) a.classList.toggle('actual', a.hash === '#' + nombre);
+  pantallaEncendida(!!estado.activa);
+  document.getElementById('vista').replaceChildren(...[VISTAS[nombre](estado)].flat());
+}
+
+async function iniciar() {
+  try {
+    estado.prog = await (await fetch('data/programa.json')).json();
+    await db.abrir();
+    await estado.cargar();
+  } catch (e) {
+    console.error(e);
+    document.getElementById('vista').replaceChildren(h('div', { class: 'tarjeta' },
+      h('h1', {}, 'No se pudo abrir la app'),
+      h('p', {}, 'Si editaste data/programa.json, revisa que no falte una coma o una comilla.'),
+      h('p', {}, String(e.message || e))));
+    return;
+  }
+  addEventListener('hashchange', () => { pintar(); scrollTo(0, 0); });
+  pintar();
+  iniciarDescansoGuardado(estado);
+  navigator.storage?.persist?.();
+}
+
+iniciar();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');

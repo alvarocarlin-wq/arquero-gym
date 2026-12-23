@@ -1,0 +1,174 @@
+{
+  "version": 1,
+  "nombre": "Arquero Gym: 8 semanas",
+
+  "semanas": [
+    {"n": 1, "objetivo": "Aprender técnica y test de salto", "series": 2, "reps": 8, "rpe": 6,   "saltos": 0.75, "test": true},
+    {"n": 2, "objetivo": "Base",                              "series": 3, "reps": 8, "rpe": 7,   "saltos": 1},
+    {"n": 3, "objetivo": "Subir carga",                       "series": 3, "reps": 9, "rpe": 7,   "saltos": 1.1},
+    {"n": 4, "objetivo": "Descarga y test",                   "series": 2, "reps": 8, "rpe": 5.5, "saltos": 0.75, "descarga": true, "test": true},
+    {"n": 5, "objetivo": "Fuerza",                            "series": 3, "reps": 6, "rpe": 7,   "saltos": 1},
+    {"n": 6, "objetivo": "Fuerza",                            "series": 3, "reps": 6, "rpe": 7.5, "saltos": 1.1},
+    {"n": 7, "objetivo": "Pico",                              "series": 4, "reps": 5, "rpe": 8,   "saltos": 1.15},
+    {"n": 8, "objetivo": "Descarga y test",                   "series": 2, "reps": 6, "rpe": 6,   "saltos": 0.75, "descarga": true, "test": true}
+  ],
+
+  "pretemporada": {"seriesExtra": 1, "factorSaltos": 1.25, "rpeExtra": 0.5},
+
+  "niveles": {
+    "principiante": {"rpeExtra": 0,   "rpeMax": 8},
+    "intermedio":   {"rpeExtra": 0.5, "rpeMax": 8.5},
+    "avanzado":     {"rpeExtra": 1,   "rpeMax": 9}
+  },
+
+  "edades": [
+    {"hasta": 14,  "rpeMax": 6.5, "factorSaltos": 0.75, "nota": "Menor de 15: cargas ligeras y supervisión de un adulto entrenado.",
+     "reemplazar": {"nordico": "puente_una_pierna", "hip_thrust": "puente_una_pierna", "rdl_mancuernas": "puente_gluteo"}},
+    {"hasta": 17,  "rpeMax": 7.5, "factorSaltos": 1,    "nota": "15 a 17 años: progresión conservadora y técnica supervisada."},
+    {"hasta": 30,  "rpeMax": 9,   "factorSaltos": 1,    "nota": ""},
+    {"hasta": 120, "rpeMax": 9,   "factorSaltos": 0.75, "nota": "Mayor de 30: calienta más tiempo y cuida el volumen de saltos."}
+  ],
+
+  "lesiones": {
+    "rodilla": {"nombre": "Rodilla", "quitar": ["salto_cajon", "salto_pausa", "salto_lateral", "paso_lateral", "salto_contramov", "puntas", "nordico"], "reemplazar": {"bulgara": "sentadilla_cajon", "zancada_lateral": "puente_una_pierna"}},
+    "tobillo": {"nombre": "Tobillo", "quitar": ["salto_cajon", "salto_pausa", "salto_lateral", "salto_contramov", "puntas"], "reemplazar": {}},
+    "hombro":  {"nombre": "Hombro",  "quitar": ["lanz_cabeza", "press_hombro", "pase_pecho"], "reemplazar": {"press_banca": "rot_externa", "jalon": "remo_polea"}},
+    "espalda": {"nombre": "Espalda baja", "quitar": ["lanz_cabeza", "lanz_rotacional"], "reemplazar": {"rdl_mancuernas": "puente_gluteo", "hip_thrust": "puente_gluteo", "lenador": "pallof"}},
+    "ingle":   {"nombre": "Ingle o aductor", "quitar": ["copenhague", "salto_lateral", "cosaca"], "reemplazar": {"zancada_lateral": "subida_cajon"}}
+  },
+
+  "calentamiento": [
+    {"id": "trote",          "series": 1, "reps": 3,  "unidad": "min", "descanso": 0,  "rpe": 3},
+    {"id": "cadera_9090",    "series": 1, "reps": 6,  "porLado": true, "descanso": 0,  "rpe": 3},
+    {"id": "zancada_rot",    "series": 1, "reps": 5,  "porLado": true, "descanso": 30, "rpe": 4},
+    {"id": "puente_gluteo",  "series": 2, "reps": 10, "descanso": 30, "rpe": 4},
+    {"id": "circulos_hombro","series": 1, "reps": 10, "descanso": 0,  "rpe": 3}
+  ],
+
+  "sesiones": {
+    "A": {"nombre": "Piernas y salto vertical", "carga": "pesada", "bloques": [
+      {"nombre": "Potencia", "ejercicios": [
+        {"id": "salto_cajon", "tipo": "salto", "series": 3, "reps": 4, "descanso": 90, "rpe": 6},
+        {"id": "lanz_cabeza", "tipo": "potencia", "series": 3, "reps": 5, "descanso": 60, "rpe": 6}]},
+      {"nombre": "Fuerza", "ejercicios": [
+        {"id": "goblet", "tipo": "principal", "series": 3, "reps": 8, "descanso": 120, "rpe": 7},
+        {"id": "bulgara", "tipo": "principal", "series": 3, "reps": 8, "porLado": true, "descanso": 90, "rpe": 7},
+        {"id": "rdl_mancuernas", "tipo": "principal", "series": 3, "reps": 8, "descanso": 90, "rpe": 7},
+        {"id": "talon_una", "tipo": "accesorio", "series": 2, "reps": 12, "porLado": true, "descanso": 60, "rpe": 7}]},
+      {"nombre": "Core", "ejercicios": [
+        {"id": "pallof", "tipo": "accesorio", "series": 3, "reps": 10, "porLado": true, "descanso": 45, "rpe": 6}]},
+      {"nombre": "Movilidad", "ejercicios": [
+        {"id": "flexor_cadera", "tipo": "movilidad", "series": 2, "reps": 30, "unidad": "s", "porLado": true, "descanso": 0, "rpe": 3}]}
+    ]},
+
+    "B": {"nombre": "Tren superior, hombros y agarre", "carga": "ligera", "bloques": [
+      {"nombre": "Potencia", "ejercicios": [
+        {"id": "pase_pecho", "tipo": "potencia", "series": 3, "reps": 6, "descanso": 60, "rpe": 6},
+        {"id": "lanz_rotacional", "tipo": "potencia", "series": 3, "reps": 5, "porLado": true, "descanso": 60, "rpe": 6}]},
+      {"nombre": "Fuerza", "ejercicios": [
+        {"id": "press_banca", "tipo": "principal", "series": 3, "reps": 8, "descanso": 90, "rpe": 7},
+        {"id": "remo_mano", "tipo": "principal", "series": 3, "reps": 10, "porLado": true, "descanso": 75, "rpe": 7},
+        {"id": "press_hombro", "tipo": "accesorio", "series": 3, "reps": 8, "descanso": 75, "rpe": 7},
+        {"id": "rot_externa", "tipo": "accesorio", "series": 2, "reps": 12, "porLado": true, "descanso": 45, "rpe": 5},
+        {"id": "granjero", "tipo": "accesorio", "series": 3, "reps": 30, "unidad": "m", "descanso": 60, "rpe": 7}]},
+      {"nombre": "Core", "ejercicios": [
+        {"id": "dead_bug", "tipo": "accesorio", "series": 3, "reps": 8, "porLado": true, "descanso": 45, "rpe": 5}]},
+      {"nombre": "Movilidad", "ejercicios": [
+        {"id": "rot_toracica", "tipo": "movilidad", "series": 2, "reps": 8, "porLado": true, "descanso": 0, "rpe": 3}]}
+    ]},
+
+    "C": {"nombre": "Empuje lateral y una pierna", "carga": "media", "bloques": [
+      {"nombre": "Potencia", "ejercicios": [
+        {"id": "salto_lateral", "tipo": "salto", "series": 3, "reps": 4, "porLado": true, "descanso": 75, "rpe": 6},
+        {"id": "salto_contramov", "tipo": "salto", "series": 3, "reps": 4, "descanso": 90, "rpe": 6}]},
+      {"nombre": "Fuerza", "ejercicios": [
+        {"id": "zancada_lateral", "tipo": "principal", "series": 3, "reps": 8, "porLado": true, "descanso": 90, "rpe": 7},
+        {"id": "subida_cajon", "tipo": "principal", "series": 3, "reps": 8, "porLado": true, "descanso": 90, "rpe": 7},
+        {"id": "hip_thrust", "tipo": "principal", "series": 3, "reps": 10, "descanso": 90, "rpe": 7},
+        {"id": "jalon", "tipo": "accesorio", "series": 3, "reps": 10, "descanso": 75, "rpe": 7},
+        {"id": "nordico", "tipo": "accesorio", "series": 2, "reps": 4, "descanso": 90, "rpe": 7}]},
+      {"nombre": "Core", "ejercicios": [
+        {"id": "lenador", "tipo": "accesorio", "series": 3, "reps": 8, "porLado": true, "descanso": 45, "rpe": 6},
+        {"id": "copenhague", "tipo": "accesorio", "series": 2, "reps": 15, "unidad": "s", "porLado": true, "descanso": 45, "rpe": 6}]},
+      {"nombre": "Movilidad", "ejercicios": [
+        {"id": "balanceo_aductor", "tipo": "movilidad", "series": 2, "reps": 8, "porLado": true, "descanso": 0, "rpe": 3}]}
+    ]},
+
+    "M": {"nombre": "Movilidad suave", "carga": "ligera", "bloques": [
+      {"nombre": "Movilidad", "ejercicios": [
+        {"id": "flexor_cadera", "tipo": "movilidad", "series": 2, "reps": 30, "unidad": "s", "porLado": true, "descanso": 0, "rpe": 3},
+        {"id": "rot_toracica", "tipo": "movilidad", "series": 2, "reps": 8, "porLado": true, "descanso": 0, "rpe": 3},
+        {"id": "balanceo_aductor", "tipo": "movilidad", "series": 2, "reps": 8, "porLado": true, "descanso": 0, "rpe": 3},
+        {"id": "dead_bug", "tipo": "accesorio", "series": 2, "reps": 8, "porLado": true, "descanso": 45, "rpe": 4}]}
+    ]}
+  },
+
+  "ejercicios": {
+    "trote": {"nombre": "Trote suave", "grupo": "Piernas", "foto": "Jogging_Treadmill", "alternativa": "jumping_jacks", "claves": ["Pisa suave bajo la cadera", "Respira por la nariz si puedes"], "error": "Empezar demasiado rápido"},
+    "jumping_jacks": {"nombre": "Jumping jacks", "grupo": "Piernas", "dibujo": "jumping_jacks", "alternativa": "trote", "claves": ["Aterriza en el antepié", "Brazos hasta arriba sin encoger los hombros"], "error": "Caer con las rodillas rígidas"},
+    "cadera_9090": {"nombre": "Cadera 90/90 dinámico", "grupo": "Movilidad", "dibujo": "cadera_9090", "alternativa": "circulos_cadera", "claves": ["Ambas rodillas en ángulo recto", "Gira desde la cadera con el pecho alto"], "error": "Encorvar la espalda para llegar al suelo"},
+    "circulos_cadera": {"nombre": "Círculos de cadera de pie", "grupo": "Movilidad", "foto": "Standing_Hip_Circles", "alternativa": "cadera_9090", "claves": ["Círculo amplio y lento", "Pelvis quieta sobre el pie de apoyo"], "error": "Inclinar el tronco para levantar más la rodilla"},
+    "zancada_rot": {"nombre": "Zancada con rotación", "grupo": "Movilidad", "foto": "Worlds_Greatest_Stretch", "alternativa": "zancada_apoyo", "claves": ["Zancada larga y rodilla de atrás extendida", "Gira siguiendo la mano con la mirada"], "error": "Dejar caer la cadera hacia un lado"},
+    "zancada_apoyo": {"nombre": "Zancada con apoyo", "grupo": "Movilidad", "dibujo": "zancada_apoyo", "alternativa": "zancada_rot", "claves": ["Sujétate de un soporte firme", "Aprieta el glúteo de la pierna de atrás"], "error": "Arquear la zona lumbar"},
+    "puente_gluteo": {"nombre": "Puente de glúteo", "grupo": "Glúteos", "foto": "Butt_Lift_Bridge", "alternativa": "puente_una_pierna", "claves": ["Empuja con los talones", "Aprieta glúteos arriba con costillas abajo"], "error": "Subir arqueando la espalda"},
+    "puente_una_pierna": {"nombre": "Puente a una pierna", "grupo": "Glúteos", "foto": "Single_Leg_Glute_Bridge", "alternativa": "puente_gluteo", "claves": ["Cadera nivelada", "Empuja con el talón apoyado"], "error": "Dejar que la pelvis se incline"},
+    "circulos_hombro": {"nombre": "Círculos y rotaciones de hombro", "grupo": "Hombros", "foto": "Shoulder_Circles", "alternativa": "deslizamiento_pared", "claves": ["Círculos amplios hacia atrás", "Cuello relajado"], "error": "Mover solo los codos"},
+    "deslizamiento_pared": {"nombre": "Deslizamientos en pared", "grupo": "Hombros", "dibujo": "deslizamiento_pared", "alternativa": "circulos_hombro", "claves": ["Espalda y antebrazos en contacto con la pared", "Sube solo hasta donde no duela"], "error": "Arquear la espalda para subir más"},
+
+    "salto_cajon": {"nombre": "Salto al cajón bajo", "grupo": "Potencia", "foto": "Front_Box_Jump", "alternativa": "salto_pausa", "claves": ["Aterriza suave con rodillas sobre los pies", "Baja caminando, no saltando"], "error": "Elegir un cajón tan alto que obliga a encogerse"},
+    "salto_pausa": {"nombre": "Salto vertical con pausa", "grupo": "Potencia", "foto": "Freehand_Jump_Squat", "alternativa": "salto_cajon", "claves": ["Pausa de 2 segundos abajo", "Extiende cadera, rodillas y tobillos a la vez"], "error": "Rebotar antes de saltar"},
+    "lanz_cabeza": {"nombre": "Lanzamiento de balón sobre la cabeza", "grupo": "Potencia", "foto": "Standing_Two-Arm_Overhead_Throw", "carga": true, "incremento": 1, "alternativa": "lanz_abajo", "claves": ["Abdomen firme antes de lanzar", "La fuerza nace en las piernas"], "error": "Arquear la espalda al llevar el balón atrás"},
+    "lanz_abajo": {"nombre": "Lanzamiento de abajo hacia arriba", "grupo": "Potencia", "foto": "Medicine_Ball_Scoop_Throw", "carga": true, "incremento": 1, "alternativa": "lanz_cabeza", "claves": ["Baja con la cadera y espalda recta", "Lanza extendiendo todo el cuerpo"], "error": "Lanzar solo con los brazos"},
+
+    "goblet": {"nombre": "Sentadilla goblet", "grupo": "Piernas", "foto": "Goblet_Squat", "carga": true, "incremento": 2.5, "alternativa": "sentadilla_cajon", "claves": ["Peso pegado al pecho", "Rodillas siguen la punta de los pies"], "error": "Levantar los talones"},
+    "sentadilla_cajon": {"nombre": "Sentadilla a cajón", "grupo": "Piernas", "dibujo": "sentadilla_cajon", "alternativa": "goblet", "claves": ["Lleva la cadera atrás hasta tocar el cajón", "Toca sin sentarte del todo"], "error": "Dejarse caer sobre el cajón"},
+    "bulgara": {"nombre": "Sentadilla búlgara", "grupo": "Piernas", "foto": "One_Leg_Barbell_Squat", "carga": true, "incremento": 2.5, "alternativa": "zancada_estatica", "claves": ["Empeine de atrás apoyado en el banco", "Baja vertical con el pie delantero completo"], "error": "Poner el pie delantero demasiado cerca del banco"},
+    "zancada_estatica": {"nombre": "Zancada estática", "grupo": "Piernas", "foto": "Split_Squats", "carga": true, "incremento": 2.5, "alternativa": "bulgara", "claves": ["Pies al ancho de cadera", "Rodilla de atrás baja hacia el suelo"], "error": "Caminar los pies en una sola línea"},
+    "rdl_mancuernas": {"nombre": "Peso muerto rumano con mancuernas", "grupo": "Glúteos", "foto": "Stiff-Legged_Dumbbell_Deadlift", "carga": true, "incremento": 2.5, "alternativa": "rdl_barra", "claves": ["Cadera atrás con rodillas algo flexionadas", "Mancuernas pegadas a las piernas"], "error": "Redondear la espalda"},
+    "rdl_barra": {"nombre": "Peso muerto rumano con barra", "grupo": "Glúteos", "foto": "Romanian_Deadlift", "carga": true, "incremento": 2.5, "alternativa": "rdl_mancuernas", "claves": ["Barra rozando los muslos", "Espalda neutra y cuello largo"], "error": "Convertirlo en una sentadilla"},
+    "talon_una": {"nombre": "Elevación de talón a una pierna", "grupo": "Piernas", "dibujo": "talon_una", "carga": true, "incremento": 2, "alternativa": "talon_dos", "claves": ["Sube todo lo que puedas y pausa", "Baja en 2 segundos"], "error": "Rebotar abajo"},
+    "talon_dos": {"nombre": "Elevación de talones a dos piernas", "grupo": "Piernas", "foto": "Standing_Dumbbell_Calf_Raise", "carga": true, "incremento": 2.5, "alternativa": "talon_una", "claves": ["Peso sobre el dedo gordo", "Pausa arriba"], "error": "Hacer un recorrido corto"},
+    "pallof": {"nombre": "Press Pallof en polea", "grupo": "Core", "foto": "Pallof_Press", "carga": true, "incremento": 2.5, "alternativa": "plancha_toque", "claves": ["Manos salen rectas desde el pecho", "No dejes que la polea te gire"], "error": "Separar poco los pies y perder el equilibrio"},
+    "plancha_toque": {"nombre": "Plancha con toque de hombro", "grupo": "Core", "dibujo": "plancha_toque", "alternativa": "pallof", "claves": ["Pies separados", "Toca el hombro sin mover la cadera"], "error": "Balancear la pelvis"},
+    "flexor_cadera": {"nombre": "Flexor de cadera de rodillas", "grupo": "Movilidad", "foto": "Kneeling_Hip_Flexor", "alternativa": "estocada_baja", "claves": ["Mete la pelvis antes de avanzar", "Respira lento"], "error": "Arquear la espalda para sentir más"},
+    "estocada_baja": {"nombre": "Estocada baja", "grupo": "Movilidad", "foto": "Standing_Hip_Flexors", "alternativa": "flexor_cadera", "claves": ["Zancada amplia", "Tronco erguido"], "error": "Inclinarse sobre la pierna delantera"},
+
+    "pase_pecho": {"nombre": "Pase de pecho con balón medicinal", "grupo": "Potencia", "foto": "Medicine_Ball_Chest_Pass", "carga": true, "incremento": 1, "alternativa": "flexion_inclinada", "claves": ["Empuja rápido desde el pecho", "Sin compañero, lanza contra una pared firme"], "error": "Usar un balón tan pesado que sale lento"},
+    "flexion_inclinada": {"nombre": "Flexión explosiva inclinada", "grupo": "Pecho", "foto": "Incline_Push-Up", "alternativa": "pase_pecho", "claves": ["Cuerpo en una línea", "Sube con máxima velocidad"], "error": "Dejar caer la cadera"},
+    "lanz_rotacional": {"nombre": "Lanzamiento rotacional", "grupo": "Potencia", "dibujo": "lanz_rotacional", "carga": true, "incremento": 1, "alternativa": "rotacion_polea", "claves": ["Gira primero la cadera y el pie de atrás", "Lanza de lado contra una pared"], "error": "Girar solo con los brazos"},
+    "rotacion_polea": {"nombre": "Rotación rápida en polea", "grupo": "Core", "dibujo": "rotacion_polea", "carga": true, "incremento": 2.5, "alternativa": "lanz_rotacional", "claves": ["Brazos casi extendidos", "Acelera desde la cadera y frena con control"], "error": "Usar demasiado peso y torcer la espalda"},
+    "press_banca": {"nombre": "Press de banca con mancuernas", "grupo": "Pecho", "foto": "Dumbbell_Bench_Press", "carga": true, "incremento": 2, "alternativa": "flexiones", "claves": ["Escápulas juntas y pies firmes", "Codos a unos 45 grados del cuerpo"], "error": "Abrir los codos en cruz"},
+    "flexiones": {"nombre": "Flexiones", "grupo": "Pecho", "foto": "Pushups", "alternativa": "press_banca", "claves": ["Abdomen y glúteos firmes", "Pecho cerca del suelo"], "error": "Hundir la zona lumbar"},
+    "remo_mano": {"nombre": "Remo a una mano", "grupo": "Espalda", "foto": "One-Arm_Dumbbell_Row", "carga": true, "incremento": 2, "alternativa": "remo_polea", "claves": ["Lleva el codo hacia la cadera", "Espalda plana y quieta"], "error": "Girar el tronco para subir el peso"},
+    "remo_polea": {"nombre": "Remo sentado en polea", "grupo": "Espalda", "foto": "Seated_Cable_Rows", "carga": true, "incremento": 2.5, "alternativa": "remo_mano", "claves": ["Pecho alto", "Junta las escápulas al final"], "error": "Balancear el tronco"},
+    "press_hombro": {"nombre": "Press de hombro de rodillas", "grupo": "Hombros", "dibujo": "press_hombro", "carga": true, "incremento": 2, "alternativa": "press_inclinado", "claves": ["Aprieta el glúteo de la rodilla apoyada", "Empuja recto sobre la cabeza"], "error": "Arquear la espalda"},
+    "press_inclinado": {"nombre": "Press inclinado con mancuernas", "grupo": "Hombros", "foto": "Incline_Dumbbell_Press", "carga": true, "incremento": 2, "alternativa": "press_hombro", "claves": ["Banco a unos 30 grados", "Baja con control"], "error": "Rebotar y perder las escápulas"},
+    "rot_externa": {"nombre": "Rotación externa en polea", "grupo": "Hombros", "foto": "External_Rotation_with_Cable", "carga": true, "incremento": 1.25, "alternativa": "rot_externa_manc", "claves": ["Codo pegado al costado", "Gira lento en ambas direcciones"], "error": "Usar tanto peso que se separa el codo"},
+    "rot_externa_manc": {"nombre": "Rotación externa acostado", "grupo": "Hombros", "foto": "External_Rotation", "carga": true, "incremento": 1, "alternativa": "rot_externa", "claves": ["Codo apoyado en el costado", "Sube hasta donde no duela"], "error": "Ayudarse rodando el tronco"},
+    "granjero": {"nombre": "Paseo del granjero", "grupo": "Agarre", "foto": "Farmers_Walk", "carga": true, "incremento": 2.5, "alternativa": "sosten", "claves": ["Hombros atrás y abajo", "Pasos cortos sin balancearse"], "error": "Encorvarse al caminar"},
+    "sosten": {"nombre": "Sostén estático con mancuernas (30 s)", "grupo": "Agarre", "dibujo": "sosten", "carga": true, "incremento": 2.5, "alternativa": "granjero", "claves": ["Aprieta las mancuernas con fuerza", "Postura alta"], "error": "Aguantar la respiración"},
+    "dead_bug": {"nombre": "Dead bug", "grupo": "Core", "foto": "Dead_Bug", "alternativa": "bird_dog", "claves": ["Zona lumbar pegada al suelo", "Extiende brazo y pierna opuestos lento"], "error": "Despegar la espalda al bajar la pierna"},
+    "bird_dog": {"nombre": "Bird dog", "grupo": "Core", "dibujo": "bird_dog", "alternativa": "dead_bug", "claves": ["Brazo y pierna opuestos en línea", "Cadera paralela al suelo"], "error": "Girar la pelvis"},
+    "rot_toracica": {"nombre": "Rotación torácica", "grupo": "Movilidad", "dibujo": "rot_toracica", "alternativa": "libro_abierto", "claves": ["En cuatro apoyos, mano detrás de la cabeza", "Abre el codo hacia el techo"], "error": "Mover la cadera"},
+    "libro_abierto": {"nombre": "Libro abierto", "grupo": "Movilidad", "dibujo": "libro_abierto", "alternativa": "rot_toracica", "claves": ["Rodillas juntas y dobladas", "Abre el brazo mirando la mano"], "error": "Separar las rodillas"},
+
+    "salto_lateral": {"nombre": "Salto lateral con aterrizaje estable", "grupo": "Potencia", "foto": "Lateral_Bound", "alternativa": "paso_lateral", "claves": ["Empuja el suelo hacia el lado", "Aterriza en un pie y congela 2 segundos"], "error": "Dejar que la rodilla se vaya hacia dentro"},
+    "paso_lateral": {"nombre": "Paso lateral rápido", "grupo": "Potencia", "dibujo": "paso_lateral", "alternativa": "salto_lateral", "claves": ["Postura baja de arquero", "Pies sin juntarse ni cruzarse"], "error": "Ponerse de pie al moverse"},
+    "salto_contramov": {"nombre": "Salto con contramovimiento", "grupo": "Potencia", "foto": "Rocket_Jump", "alternativa": "puntas", "claves": ["Baja rápido y salta de inmediato", "Lanza los brazos hacia arriba"], "error": "Aterrizar con las piernas rígidas"},
+    "puntas": {"nombre": "Sentadilla rápida a puntas", "grupo": "Potencia", "dibujo": "puntas", "alternativa": "salto_contramov", "claves": ["Sube veloz hasta las puntas", "Mantén las rodillas alineadas"], "error": "Perder el equilibrio por subir sin control"},
+    "zancada_lateral": {"nombre": "Zancada lateral con mancuerna", "grupo": "Piernas", "dibujo": "zancada_lateral", "carga": true, "incremento": 2.5, "alternativa": "cosaca", "claves": ["Cadera atrás sobre la pierna que flexiona", "La otra pierna extendida y pie apoyado"], "error": "Rodilla hacia dentro"},
+    "cosaca": {"nombre": "Sentadilla cosaca asistida", "grupo": "Piernas", "dibujo": "cosaca", "alternativa": "zancada_lateral", "claves": ["Sujétate de un soporte", "Baja solo hasta donde controles"], "error": "Forzar la profundidad"},
+    "subida_cajon": {"nombre": "Subida al cajón", "grupo": "Piernas", "foto": "Dumbbell_Step_Ups", "carga": true, "incremento": 2.5, "alternativa": "zancada_atras", "claves": ["Empuja con todo el pie de arriba", "Baja en 2 segundos"], "error": "Impulsarse con la pierna de abajo"},
+    "zancada_atras": {"nombre": "Zancada atrás", "grupo": "Piernas", "foto": "Dumbbell_Rear_Lunge", "carga": true, "incremento": 2.5, "alternativa": "subida_cajon", "claves": ["Paso largo hacia atrás", "Peso en el pie delantero"], "error": "Chocar la rodilla contra el suelo"},
+    "hip_thrust": {"nombre": "Empuje de cadera con barra", "grupo": "Glúteos", "foto": "Barbell_Hip_Thrust", "carga": true, "incremento": 5, "alternativa": "puente_una_pierna", "claves": ["Mentón al pecho", "Termina con cadera y rodillas en línea"], "error": "Hiperextender la espalda arriba"},
+    "jalon": {"nombre": "Jalón al pecho en polea", "grupo": "Espalda", "foto": "Wide-Grip_Lat_Pulldown", "carga": true, "incremento": 2.5, "alternativa": "remo_polea", "claves": ["Codos hacia las costillas", "Pecho alto"], "error": "Tirar la barra detrás de la nuca"},
+    "nordico": {"nombre": "Curl nórdico asistido", "grupo": "Piernas", "foto": "Natural_Glute_Ham_Raise", "alternativa": "curl_deslizante", "claves": ["Cadera extendida", "Baja lo más lento posible y ayúdate con las manos"], "error": "Doblar la cadera para escapar"},
+    "curl_deslizante": {"nombre": "Curl de piernas deslizante", "grupo": "Piernas", "dibujo": "curl_deslizante", "alternativa": "nordico", "claves": ["Cadera arriba", "Desliza los talones lento"], "error": "Dejar caer los glúteos"},
+    "lenador": {"nombre": "Leñador en polea", "grupo": "Core", "foto": "Standing_Cable_Wood_Chop", "carga": true, "incremento": 2.5, "alternativa": "rotacion_balon", "claves": ["Tira en diagonal con brazos largos", "Cadera estable"], "error": "Doblar la espalda en lugar de girar"},
+    "rotacion_balon": {"nombre": "Rotación con balón", "grupo": "Core", "foto": "Medicine_Ball_Full_Twist", "carga": true, "incremento": 1, "alternativa": "lenador", "claves": ["Espalda con espalda con un compañero", "Gira el tronco con el abdomen firme"], "error": "Girar las rodillas"},
+    "copenhague": {"nombre": "Plancha Copenhague corta", "grupo": "Core", "dibujo": "copenhague", "alternativa": "aduccion", "claves": ["Rodilla de arriba sobre el banco", "Cuerpo recto de hombro a rodilla"], "error": "Dejar caer la cadera"},
+    "aduccion": {"nombre": "Aducción acostado", "grupo": "Piernas", "dibujo": "aduccion", "alternativa": "copenhague", "claves": ["Acostado de lado, sube la pierna de abajo", "Punta del pie al frente"], "error": "Rodar la cadera hacia atrás"},
+    "balanceo_aductor": {"nombre": "Balanceo de aductores", "grupo": "Movilidad", "dibujo": "balanceo_aductor", "alternativa": "mariposa", "claves": ["Una pierna estirada al lado", "Lleva la cadera atrás con espalda recta"], "error": "Rebotar"},
+    "mariposa": {"nombre": "Mariposa", "grupo": "Movilidad", "dibujo": "mariposa", "alternativa": "balanceo_aductor", "claves": ["Plantas de los pies juntas", "Inclínate desde la cadera"], "error": "Empujar las rodillas con fuerza"}
+  }
+}

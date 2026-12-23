@@ -1,0 +1,122 @@
+# Arquero Gym
+
+PWA en español con un programa de gimnasio de 8 semanas para arqueros de fútbol.
+Funciona en el celular y sin internet. No usa cuentas ni servidor: los datos quedan en cada teléfono.
+
+## Probarla en el computador
+
+```powershell
+python -m http.server 8765 --bind 127.0.0.1
+```
+
+Luego abre http://localhost:8765. No sirve abrir `index.html` con doble clic.
+
+## Editar el programa
+
+Todo el programa está en `data/programa.json`. Ábrelo con el Bloc de notas u otro editor.
+Los textos van entre comillas y los elementos se separan con comas. Los decimales usan punto (`7.5`).
+
+| Quiero cambiar | Dónde |
+|---|---|
+| Series, repeticiones, RPE u objetivo de cada semana | `semanas` |
+| Ejercicios de cada sesión | `sesiones` → `A`, `B`, `C`, `M` |
+| Calentamiento | `calentamiento` |
+| Nombre, claves, error común, alternativa | `ejercicios` |
+| Intensidad de pretemporada | `pretemporada` |
+| Ajustes por edad, nivel o lesión | `edades`, `niveles`, `lesiones` |
+
+### Un ejercicio dentro de una sesión
+
+```json
+{"id": "goblet", "tipo": "principal", "series": 3, "reps": 8, "descanso": 120, "rpe": 7}
+```
+
+- `id`: debe existir en `ejercicios`.
+- `tipo`: define cómo progresa.
+  - `principal`: toma series y repeticiones de la semana (un ejercicio con `reps` 10 hace 2 más que la semana).
+  - `accesorio` y `potencia`: conservan sus repeticiones.
+  - `salto`: las repeticiones se ajustan con `saltos` de la semana.
+  - `movilidad`: no cambia.
+- `porLado`: `true` si se hace por cada lado. `unidad`: `"s"`, `"m"` o `"min"` si no son repeticiones.
+- `rpe` es el valor base (semana 2); las otras semanas suben o bajan a partir de él.
+
+### Agregar un ejercicio
+
+1. Agrégalo en `ejercicios`:
+
+```json
+"sentadilla_frontal": {"nombre": "Sentadilla frontal", "grupo": "Piernas", "foto": "Front_Barbell_Squat",
+  "carga": true, "incremento": 2.5, "alternativa": "goblet",
+  "claves": ["Codos altos", "Tronco erguido"], "error": "Dejar caer los codos"}
+```
+
+2. `foto` es el nombre de la carpeta en [free-exercise-db](https://github.com/yuhonas/free-exercise-db/tree/main/exercises). Revisa que la imagen muestre ese ejercicio.
+3. Descarga las imágenes nuevas (requiere Python y `pip install pillow`):
+
+```powershell
+python herramientas/generar_recursos.py
+```
+
+4. Úsalo en una sesión con su `id`.
+
+Si no hay una foto adecuada, usa `"dibujo": "mi_dibujo"` y define las dos posturas en
+`DIBUJOS` dentro de `herramientas/generar_recursos.py`. La app lo marca como "Ilustración referencial".
+
+Si reemplazas una imagen conservando su nombre, cambia `arquero-gym-v1` por `v2` en `sw.js`.
+
+Si la app muestra "No se pudo abrir la app", casi siempre es una coma o comilla que falta en el JSON.
+
+## Cómo decide la app
+
+- Se programa semana a semana en **Programa → Programar semana**: gimnasio, cancha, partido y pretemporada.
+- Víspera de partido: solo sesión B, con 2 series. Dos días antes: B o C sin curl nórdico. Día después: B o movilidad.
+- Si completas todas las series y marcas "Fácil" o "Bien", sugiere subir el peso.
+- Semanas 4 y 8: descarga y test de salto. Al terminar la 8 empieza un nuevo ciclo con tu historial.
+- Para que otra persona use una réplica, basta con que la instale en su teléfono y complete Ajustes.
+
+## Publicar en GitHub Pages
+
+Con una cuenta gratuita, el repositorio debe ser **público**: se publica el código, no tus datos de entrenamiento.
+
+1. Crea una cuenta en https://github.com e instala [GitHub Desktop](https://desktop.github.com).
+2. En GitHub Desktop: **File → New repository**. Nombre `arquero-gym`, en una carpeta local (por ejemplo Documentos, no en Google Drive). Pulsa **Create repository**.
+3. Copia a esa carpeta todo el contenido de este proyecto, excepto la carpeta `.claude`.
+4. Escribe un resumen (por ejemplo "Primera versión"), pulsa **Commit to main** y luego **Publish repository**, sin marcar "Keep this code private".
+5. En github.com abre el repositorio: **Settings → Pages → Build and deployment**. En *Source* elige **Deploy from a branch**, rama **main**, carpeta **/ (root)**, y guarda.
+6. Espera unos minutos. La dirección será `https://TU-USUARIO.github.io/arquero-gym/`.
+
+Para actualizar: cambia los archivos en esa carpeta, **Commit** y **Push origin**.
+
+## Instalar en el teléfono
+
+Abre la dirección una vez **con internet** y espera unos segundos para que se guarde todo.
+
+**Android (Chrome):** menú **⋮** → **Instalar app** (o **Agregar a la pantalla principal**) → **Instalar**.
+
+**iPhone (Safari):** botón **Compartir** → **Agregar a inicio** → **Agregar**.
+
+Para comprobarlo, activa el modo avión y abre la app desde su ícono.
+
+En iPhone instala primero y registra tus datos desde el ícono: Safari y la app instalada guardan datos por separado.
+
+## Cosas a saber
+
+- El aviso del descanso suena con la app abierta. Con el teléfono bloqueado o en otra app no suena.
+- La vibración no funciona en iPhone. El modo silencio puede callar el sonido.
+- La app intenta mantener la pantalla encendida durante la sesión; no todos los teléfonos lo permiten.
+- Exporta un respaldo (Ajustes) de vez en cuando: si borras los datos del navegador, se pierde el historial.
+
+## Estructura
+
+```
+index.html, manifest.webmanifest, sw.js
+css/          estilos
+js/           app.js, plan.js (reglas), db.js (datos), ui.js, vistas/
+data/         programa.json
+img/          fotos y dibujos
+icons/        íconos
+herramientas/ generar_recursos.py
+```
+
+Fotos: [free-exercise-db](https://github.com/yuhonas/free-exercise-db), publicada por su autor como dominio público.
+Los dibujos e íconos son propios. Esta app no reemplaza a un entrenador ni a un médico.
