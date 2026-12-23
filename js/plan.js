@@ -38,7 +38,53 @@ export function permitidas({ hasta, desde }) {
   return ['A', 'B', 'C'];
 }
 
-export const hecha = (estado, lunes, clave) => estado.sesiones.find(s => s.lunes === lunes && s.sesion === clave);
+// Una sesión cuenta como hecha desde el 70 % de las series (sin contar el calentamiento).
+export const MINIMO_HECHA = 0.7;
+export const cuenta = s => s.avance === undefined || s.avance >= MINIMO_HECHA;
+export const hecha = (estado, lunes, clave) => estado.sesiones.find(s => s.lunes === lunes && s.sesion === clave && cuenta(s));
+
+export function avanceDe(pasos) {
+  const propios = pasos.filter(p => p.tipo !== 'calentamiento');
+  const total = propios.reduce((n, p) => n + p.series, 0);
+  return total ? propios.reduce((n, p) => n + Math.min(p.hechas.length, p.series), 0) / total : 1;
+}
+
+// Estimación: 40 s por serie y por lado, más los descansos y 45 s para cambiar de ejercicio.
+export const minutos = pasos => Math.round(pasos.reduce((t, p) => {
+  const trabajo = p.unidad === 'min' ? p.reps * 60 : 40 * (p.porLado ? 2 : 1);
+  return t + p.series * (trabajo + p.descanso) + 45;
+}, 0) / 60);
+
+// Si la sesión no cabe en el tiempo, recorta de menor a mayor impacto hasta que quepa.
+export function recortar(pasos, limite) {
+  if (!limite) return pasos;
+  const recortes = [
+    p => p.tipo === 'accesorio' && { descanso: Math.min(p.descanso, 45) },
+    p => p.tipo === 'principal' && { descanso: Math.min(p.descanso, 75) },
+    p => p.tipo === 'accesorio' && { series: Math.min(p.series, 2) },
+    p => p.opcional && null,
+    p => p.tipo === 'principal' && { series: Math.min(p.series, 3) },
+    p => (p.tipo === 'potencia' || p.tipo === 'salto') && { series: Math.min(p.series, 3), descanso: Math.min(p.descanso, 60) },
+    p => p.tipo === 'principal' && { descanso: Math.min(p.descanso, 60) },
+    p => p.tipo === 'principal' && { series: Math.min(p.series, 2) }
+  ];
+  let actual = pasos;
+  for (const regla of recortes) {
+    if (minutos(actual) <= limite) break;
+    actual = actual.flatMap(p => {
+      const cambio = regla(p);
+      return cambio === null ? [] : [{ ...p, ...cambio }];
+    });
+  }
+  return actual;
+}
+
+// Una alternativa puede medirse distinto (segundos en vez de metros, o por lado).
+export function adaptar(paso, ej) {
+  if ('porLado' in ej) paso.porLado = ej.porLado;
+  if (ej.unidad) { paso.unidad = ej.unidad; paso.reps = ej.reps; }
+  return paso;
+}
 
 // Devuelve, para los 7 días, qué sesión de gimnasio corresponde.
 export function planSemana(estado, lunes) {
@@ -51,7 +97,7 @@ export function planSemana(estado, lunes) {
       hechas: estado.sesiones.filter(s => s.fecha === f), ...distancias(estado, f)
     };
   });
-  const realizadas = new Set(estado.sesiones.filter(s => s.lunes === lunes).map(s => s.sesion));
+  const realizadas = new Set(estado.sesiones.filter(s => s.lunes === lunes && cuenta(s)).map(s => s.sesion));
   const actual = lunes === lunesDe(hoy());
   const libres = dias.filter(d => d.gym && !d.hechas.length && !(actual && d.fecha < hoy()) && !d.partido);
   const faltan = ['A', 'B', 'C'].filter(k => !realizadas.has(k));
@@ -119,12 +165,15 @@ export function construirSesion(estado, clave, lunes, f) {
       rpe = Math.max(3, medio(Math.min(rpe, nivel.rpeMax, edad.rpeMax)));
       if (vispera) { series = Math.min(series, 2); rpe = Math.max(3, rpe - 1); }
     }
-    pasos.push({
+    const paso = {
       id, bloque: it.bloque, tipo: it.tipo, series, reps, rpe, unidad: it.unidad || 'reps',
-      porLado: !!it.porLado, descanso: it.descanso, hechas: [], sensacion: null
-    });
+      porLado: !!it.porLado, descanso: it.descanso, opcional: !!it.opcional, hechas: [], sensacion: null
+    };
+    pasos.push(id === it.id ? paso : adaptar(paso, prog.ejercicios[id]));
   }
-  return pasos;
+  // En pretemporada se permiten 15 minutos más.
+  const limite = estado.ajustes.minutos ?? 60;
+  return recortar(pasos, limite && limite + (pre ? 15 : 0));
 }
 
 // Control de bienestar: cada respuesta vale 0 (bien), 1 (regular) o 2 (mal).

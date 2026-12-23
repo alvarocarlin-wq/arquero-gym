@@ -16,6 +16,9 @@ export function ajustesVista(estado) {
   const partido = h('select', { id: 'partido', onchange: e => cambiar(() => { a.partido = e.target.value === '' ? null : Number(e.target.value); }) },
     h('option', { value: '' }, 'Sin día fijo'), P.DIAS.map((n, i) => h('option', { value: i }, n)));
   partido.value = a.partido ?? '';
+  const duracion = h('select', { id: 'minutos', onchange: e => cambiar(() => { a.minutos = Number(e.target.value); }) },
+    [[45, '45 minutos'], [60, '60 minutos'], [75, '75 minutos'], [90, '90 minutos'], [0, 'Sin límite']].map(([v, t]) => h('option', { value: v }, t)));
+  duracion.value = a.minutos ?? 60;
   const nota = p.edad ? P.perfilEdad(estado.prog, p.edad).nota : '';
 
   return [
@@ -41,6 +44,7 @@ export function ajustesVista(estado) {
       h('fieldset', {}, h('legend', {}, 'Días de entrenamiento en gimnasio'),
         casillas(P.DIAS.map((n, i) => [i, n]), a.diasGym, (v, si) => { a.diasGym = alternar(a.diasGym, v, si); })),
       campo('partido', 'Día de partido habitual', partido),
+      campo('minutos', 'Tiempo máximo por sesión', duracion),
       h('p', { class: 'nota' }, 'Cada semana se puede ajustar desde Programa.')),
     h('section', { class: 'tarjeta' }, h('h2', {}, 'Sonido y apariencia'),
       h('label', { class: 'opcion ancha' }, h('input', { type: 'checkbox', checked: a.sonido, onchange: e => cambiar(() => { a.sonido = e.target.checked; }) }), h('span', {}, 'Sonido al terminar el descanso')),

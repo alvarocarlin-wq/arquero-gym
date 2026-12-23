@@ -13,7 +13,7 @@ export function programaVista(estado) {
   const semanas = estado.prog.semanas.map((s, i) => {
     const lunes = P.sumar(inicio, ((cicloVisto - 1) * 8 + i) * 7);
     const plan = P.planSemana(estado, lunes);
-    const hechas = new Set(estado.sesiones.filter(x => x.lunes === lunes && x.sesion !== 'M').map(x => x.sesion)).size;
+    const hechas = new Set(estado.sesiones.filter(x => x.lunes === lunes && x.sesion !== 'M' && P.cuenta(x)).map(x => x.sesion)).size;
     return h('details', { class: 'tarjeta', open: lunes === actual.lunes },
       h('summary', {},
         h('strong', {}, `Semana ${s.n}${s.descarga ? ' · Descarga' : ''}`),
@@ -41,8 +41,12 @@ function fila(estado, d, lunes) {
   return h('li', { class: d.fecha === P.hoy() ? 'hoy' : '' },
     h('span', { class: 'dia' }, `${d.nombre} ${P.fecha(d.fecha).getDate()}`),
     h('span', { class: 'marcas' }, marcas.map(m => h('span', { class: 'marca ' + m.toLowerCase() }, m)),
-      claves.map(k => h('button', { class: 'marca gym' + (d.hechas.length ? ' ok' : ''), type: 'button', onclick: () => ver(estado, k, lunes, d) },
-        `${d.hechas.length ? '✔ ' : ''}Gym ${k}`)),
+      claves.map(k => {
+        const propias = d.hechas.filter(x => x.sesion === k);
+        const lista = propias.some(P.cuenta);
+        return h('button', { class: 'marca gym' + (lista ? ' ok' : ''), type: 'button', onclick: () => ver(estado, k, lunes, d) },
+          `${lista ? '✔ ' : propias.length ? '◐ ' : ''}Gym ${k}`);
+      }),
       !marcas.length && !claves.length && h('span', { class: 'nota' }, 'Libre')));
 }
 

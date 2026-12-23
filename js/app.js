@@ -10,7 +10,7 @@ import { h, pantallaEncendida } from './ui.js';
 const VISTAS = { hoy: hoyVista, programa: programaVista, ejercicios: ejerciciosVista, progreso: progresoVista, ajustes: ajustesVista };
 
 export const ajustesIniciales = () => ({
-  fechaInicio: lunesDe(hoy()), diasGym: [0, 2, 4], partido: null, sonido: true,
+  fechaInicio: lunesDe(hoy()), diasGym: [0, 2, 4], partido: null, sonido: true, minutos: 60,
   tema: 'oscuro',
   perfil: { nombre: '', edad: null, nivel: 'principiante', lesiones: [] }
 });

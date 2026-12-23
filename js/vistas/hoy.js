@@ -148,8 +148,10 @@ export function hoyVista(estado) {
     h('a', { class: 'boton sec', href: '#progreso' }, 'Registrar salto')));
 
   if (dia.hechas.length) {
-    salida.push(h('div', { class: 'tarjeta' }, h('h2', {}, '✔ Sesión de hoy completada'),
-      h('p', {}, dia.hechas.map(s => estado.prog.sesiones[s.sesion]?.nombre).join(', '))));
+    const lista = dia.hechas.some(P.cuenta);
+    salida.push(h('div', { class: 'tarjeta' }, h('h2', {}, lista ? '✔ Sesión de hoy completada' : '◐ Sesión parcial guardada'),
+      h('p', {}, dia.hechas.map(s => estado.prog.sesiones[s.sesion]?.nombre).join(', ')),
+      !lista && h('p', { class: 'nota' }, 'Sigue pendiente. Puedes repetirla desde "Elegir otra sesión".')));
   } else if (dia.sesion) {
     salida.push(tarjetaSesion(estado, dia.sesion, lunes, f, true));
   } else {
@@ -181,7 +183,7 @@ function tarjetaSesion(estado, clave, lunes, f) {
     h('div', { class: 'portada', style: `background-image:url("${foto}")` },
       h('p', { class: 'etiqueta' }, `Sesión ${clave} · carga ${s.carga}`),
       h('h2', {}, s.nombre),
-      h('p', { class: 'resumen' }, `${pasos.length} ejercicios · ${series} series`)),
+      h('p', { class: 'resumen' }, `${pasos.length} ejercicios · ${series} series · unos ${P.minutos(pasos)} min`)),
     h('div', { class: 'contenido' },
       h('button', { class: 'pri grande', type: 'button', onclick: () => empezar(estado, clave, lunes) }, 'Empezar sesión'),
       h('ol', { class: 'lista-pasos' }, propios.map(p =>
@@ -246,6 +248,7 @@ function sesionVista(estado) {
     if (!otra) return;
     if (hechas && !await confirmar('Cambiar ejercicio', 'Se borrarán las series marcadas en este ejercicio.', 'Cambiar')) return;
     paso.id = ej.alternativa;
+    P.adaptar(paso, otra);
     paso.hechas = [];
     delete paso.peso;
     guardar();
@@ -313,10 +316,11 @@ async function terminar(estado) {
   const faltan = a.pasos.filter(p => p.hechas.length < p.series).length;
   const series = a.pasos.reduce((n, p) => n + p.hechas.length, 0);
   if (!series) return aviso('Marca al menos una serie antes de terminar.');
-  if (faltan && !await confirmar('Terminar sesión', `Quedan ${faltan} ejercicios sin completar. ¿Guardar así?`, 'Guardar')) return;
+  const parcial = P.avanceDe(a.pasos) < P.MINIMO_HECHA;
+  if (faltan && !await confirmar('Terminar sesión', `Quedan ${faltan} ejercicios sin completar.${parcial ? ' Se guardará como parcial y la sesión seguirá pendiente.' : ''}`, 'Guardar')) return;
   const registro = {
     id: `${a.fecha}-${a.sesion}-${a.inicio}`, sesion: a.sesion, lunes: a.lunes, fecha: a.fecha, inicio: a.inicio,
-    ciclo: a.ciclo, n: a.n, descarga: a.descarga, completa: !faltan, bienestar: a.bienestar, aligerada: a.aligerada,
+    ciclo: a.ciclo, n: a.n, descarga: a.descarga, completa: !faltan, avance: P.avanceDe(a.pasos), bienestar: a.bienestar, aligerada: a.aligerada,
     ejercicios: a.pasos.filter(p => p.hechas.length).map(p => ({ id: p.id, series: p.series, reps: p.reps, hechas: p.hechas, sensacion: p.sensacion }))
   };
   await db.guardar('sesiones', registro);

@@ -75,6 +75,12 @@ Si la app muestra "No se pudo abrir la app", casi siempre es una coma o comilla 
 - Semanas 4 y 8: descarga y test de salto. Al terminar la 8 empieza un nuevo ciclo con tu historial.
 - Para que otra persona use una réplica, basta con que la instale en su teléfono y complete Ajustes.
 
+## Duración y sesiones parciales
+
+- En **Ajustes** se elige el tiempo máximo por sesión (60 minutos por defecto; 15 más en pretemporada). Si no cabe, la app acorta descansos, quita series y después omite los ejercicios marcados con `"opcional": true`.
+- Una sesión cuenta como hecha desde el 70 % de las series; con menos queda como parcial (◐) y sigue pendiente.
+- Si una alternativa se mide distinto, decláralo en el ejercicio con `porLado`, `unidad` y `reps`.
+
 ## Funciones para el seguimiento
 
 - **Bienestar:** antes de cada sesión pregunta por sueño, cansancio y dolor. Si llegas mal, quita una serie y baja 1 punto de RPE; con dolor articular, además quita los saltos. Se puede omitir.
