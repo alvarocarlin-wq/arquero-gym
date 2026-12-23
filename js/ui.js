@@ -36,10 +36,11 @@ setInterval(() => {
 }, 800);
 
 export function dialogo(titulo, contenido, botones = [], alCerrar) {
-  const d = h('dialog', {});
+  const idTitulo = 'titulo-' + Math.random().toString(36).slice(2);
+  const d = h('dialog', { 'aria-labelledby': idTitulo });
   const cerrar = () => { d.close(); d.remove(); };
   d.append(
-    h('header', {}, h('h2', {}, titulo), h('button', { class: 'cerrar', type: 'button', 'aria-label': 'Cerrar', onclick: cerrar }, '✕')),
+    h('header', {}, h('h2', { id: idTitulo }, titulo), h('button', { class: 'cerrar', type: 'button', 'aria-label': 'Cerrar', onclick: cerrar }, '✕')),
     h('div', { class: 'cuerpo' }, contenido),
     h('footer', {}, botones.map(b => h('button', { type: 'button', class: b.clase || 'sec', onclick: async () => { cerrar(); await b.accion?.(); } }, b.texto)))
   );

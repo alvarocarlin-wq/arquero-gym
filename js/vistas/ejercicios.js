@@ -17,9 +17,12 @@ export function ejerciciosVista(estado) {
       ...(r.length ? [] : [h('li', { class: 'nota' }, 'No hay ejercicios con ese filtro.')]));
   };
   const chips = h('div', { class: 'chips', role: 'group', 'aria-label': 'Grupo muscular' }, grupos.map(g => h('button', {
-    type: 'button', class: g === grupo ? 'activo' : '', onclick: ev => {
+    type: 'button', class: g === grupo ? 'activo' : '', 'aria-pressed': String(g === grupo), onclick: ev => {
       grupo = g;
-      for (const b of chips.children) b.classList.toggle('activo', b === ev.currentTarget);
+      for (const b of chips.children) {
+        b.classList.toggle('activo', b === ev.currentTarget);
+        b.setAttribute('aria-pressed', String(b === ev.currentTarget));
+      }
       filtrar();
     } }, g)));
   filtrar();

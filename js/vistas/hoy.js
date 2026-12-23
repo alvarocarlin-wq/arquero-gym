@@ -43,6 +43,7 @@ function mostrarReloj(estado) {
     cifra.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
     if (s === 0) {
       titulo.textContent = estado.activa.reloj.final || '¡Tiempo! A la siguiente serie';
+      document.getElementById('anuncio').textContent = titulo.textContent;
       cerrar.textContent = 'Seguir';
       mas.hidden = true;
       caja.classList.add('fin');
@@ -51,6 +52,7 @@ function mostrarReloj(estado) {
     }
   };
   caja.classList.remove('fin');
+  document.getElementById('anuncio').textContent = '';
   reloj = setInterval(tic, 250);
   tic();
 }
@@ -332,7 +334,10 @@ function sesionVista(estado) {
       dato('Series', paso.series),
       meta,
       dato('Descanso', paso.descanso ? `${paso.descanso} s` : '—'),
-      dato('RPE', num(paso.rpe))),
+      dato('Esfuerzo', `${num(paso.rpe)}/10`)),
+    h('p', { class: 'nota esfuerzo' }, paso.unidad === 'reps' && paso.rpe >= 5
+      ? `Esfuerzo ${num(paso.rpe)} de 10: termina cada serie pudiendo hacer unas ${Math.round(10 - paso.rpe)} repeticiones más.`
+      : `Esfuerzo de 1 a 10: 1 es muy suave y 10 es el máximo.`),
     h('div', { class: 'tarjeta' },
       ej.carga && h('p', { class: 'ultima' }, sug
         ? `Última vez: ${num(sug.ultimo)} kg (${P.corta(sug.fecha)}). Sugerido: ${num(sug.peso)} kg, ${sug.motivo}.`
@@ -340,13 +345,10 @@ function sesionVista(estado) {
       h('div', { class: 'contadores' }, ej.carga && contador('Peso (kg)', 'peso', ej.incremento || 2.5), contador(unidad, 'reps', 1)),
       crono,
       ej.reaccion && h('button', { class: 'sec', type: 'button', onclick: () => senales(estado, valor.reps) }, '⚡ Iniciar señales'),
-      h('button', { class: completo ? 'sec grande' : 'pri grande', type: 'button', onclick: serieLista },
-        completo ? `✔ ${hechas} ${hechas === 1 ? 'serie hecha' : 'series hechas'} · añadir otra` : `Serie lista (${hechas + 1} de ${paso.series})`),
+      completo && h('button', { class: 'sec', type: 'button', onclick: serieLista }, `✔ ${hechas} ${hechas === 1 ? 'serie hecha' : 'series hechas'} · añadir otra`),
       hechas > 0 && h('button', { class: 'enlace', type: 'button', onclick: () => { paso.hechas.pop(); guardar(); quitarReloj(estado); estado.pintar(); } }, 'Deshacer última serie'),
-      completo && paso.bloque !== 'Calentamiento' && h('fieldset', { class: 'sensacion' }, h('legend', {}, '¿Cómo se sintió?'),
-        [['facil', 'Fácil'], ['bien', 'Bien'], ['duro', 'Muy duro']].map(([v, t]) => h('button', {
-          type: 'button', class: paso.sensacion === v ? 'pri' : 'sec', 'aria-pressed': String(paso.sensacion === v),
-          onclick: () => { paso.sensacion = v; guardar(); estado.pintar(); } }, t)))),
+      completo && paso.sensacion && h('button', { class: 'enlace', type: 'button', onclick: () => { paso.sensacion = null; guardar(); estado.pintar(); } },
+        `Sensación: ${{ facil: 'fácil', bien: 'bien', duro: 'muy duro' }[paso.sensacion]} · cambiar`)),
     h('div', { class: 'tarjeta' },
       h('h2', {}, 'Claves técnicas'), h('ul', {}, ej.claves.map(c => h('li', {}, c))),
       h('p', {}, h('strong', {}, 'Error común: '), ej.error),
@@ -363,8 +365,21 @@ function sesionVista(estado) {
       h('button', { class: 'enlace peligro', type: 'button', onclick: async () => {
         if (!await confirmar('Descartar sesión', 'No se guardará nada de esta sesión.', 'Descartar')) return;
         quitarReloj(estado); estado.activa = null; await estado.guardarActiva(); estado.pintar();
-      } }, 'Descartar'))
+      } }, 'Descartar')),
+    barraFija()
   ];
+
+  // La acción que toca ahora, siempre al alcance del pulgar.
+  function barraFija() {
+    let contenido;
+    if (!completo) contenido = h('button', { class: 'pri grande', type: 'button', onclick: serieLista }, `Serie lista (${hechas + 1} de ${paso.series})`);
+    else if (paso.bloque !== 'Calentamiento' && !paso.sensacion) contenido = h('fieldset', { class: 'sensacion' }, h('legend', {}, '¿Cómo se sintió?'),
+      [['facil', 'Fácil'], ['bien', 'Bien'], ['duro', 'Muy duro']].map(([v, t]) => h('button', {
+        type: 'button', class: 'sec', onclick: () => { paso.sensacion = v; guardar(); estado.pintar(); } }, t)));
+    else if (a.idx < total - 1) contenido = h('button', { class: 'pri grande', type: 'button', onclick: () => ir(a.idx + 1) }, 'Siguiente ejercicio ›');
+    else contenido = h('button', { class: 'pri grande', type: 'button', onclick: () => terminar(estado) }, 'Terminar sesión');
+    return h('div', { class: 'accion-fija' }, contenido);
+  }
 }
 
 const dato = (t, v) => h('div', {}, h('dt', {}, t), h('dd', {}, String(v)));

@@ -224,3 +224,34 @@ dialog { border-radius: 1.4rem; }
 .logros li.ok { opacity: 1; font-weight: 700; }
 .mejora { color: var(--realce); }
 .baja { opacity: .7; }
+
+/* ---------------- uso con una mano ---------------- */
+:root { --contorno: #76819f; }
+:root[data-tema="oscuro"] { --contorno: #66749f; }
+button:not(.pri):not(.enlace):not(.marca), input[type=text], input[type=email], input[type=number], input[type=date], input[type=search], select { border: 2px solid var(--contorno); }
+.chips button.activo { border-color: var(--marca); }
+.etiqueta { font-size: .82rem; }
+.cabecera p { font-size: .85rem; }
+.datos dt { font-size: .75rem; letter-spacing: .03em; }
+.cifras span { font-size: .78rem; letter-spacing: .03em; }
+#nav a { font-size: .72rem; }
+.logros li { opacity: 1; color: var(--tenue); }
+.logros li.ok { color: var(--tinta); }
+.baja { opacity: 1; color: var(--tenue); }
+.esfuerzo { font-size: .9rem; margin-top: 0; }
+
+.accion-fija { position: fixed; left: .6rem; right: .6rem; bottom: calc(5.4rem + env(safe-area-inset-bottom)); max-width: 34rem; margin: 0 auto; z-index: 4; }
+.accion-fija .grande { margin: 0; min-height: 3.8rem; }
+.accion-fija .sensacion { margin: 0; padding: .5rem .6rem; background: var(--tarjeta); border: 2px solid var(--marca); border-radius: 1.4rem; box-shadow: var(--sombra); }
+.accion-fija .sensacion legend { float: left; width: 100%; font-size: .9rem; margin-bottom: .3rem; }
+.accion-fija .sensacion button { min-height: 3rem; }
+main:has(.accion-fija) { padding-bottom: calc(13rem + env(safe-area-inset-bottom)); }
+
+/* reloj de descanso compacto */
+.descanso { display: grid; grid-template-columns: auto 1fr; grid-template-areas: "titulo titulo" "cifra fila"; align-items: center; column-gap: .8rem; padding: .5rem .8rem; }
+.descanso .titulo { grid-area: titulo; }
+.descanso .cifra { grid-area: cifra; font-size: 3.4rem; }
+.descanso .fila { grid-area: fila; flex-wrap: nowrap; }
+.descanso .fila button { margin: 0; min-width: 0; min-height: 3rem; padding: .4rem; }
+body:has(.accion-fija) .descanso { bottom: calc(11.2rem + env(safe-area-inset-bottom)); }
+body:has(.descanso:not([hidden])) main { padding-bottom: calc(20rem + env(safe-area-inset-bottom)); }

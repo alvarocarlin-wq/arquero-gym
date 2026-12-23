@@ -43,7 +43,10 @@ const estado = {
 
 function pintar() {
   const nombre = location.hash.slice(1) in VISTAS ? location.hash.slice(1) : 'hoy';
-  for (const a of document.querySelectorAll('#nav a')) a.classList.toggle('actual', a.hash === '#' + nombre);
+  for (const a of document.querySelectorAll('#nav a')) {
+    a.classList.toggle('actual', a.hash === '#' + nombre);
+    a.toggleAttribute('aria-current', a.hash === '#' + nombre);
+  }
   pantallaEncendida(!!estado.activa);
   document.getElementById('vista').replaceChildren(...[VISTAS[nombre](estado)].flat().filter(Boolean));
 }
