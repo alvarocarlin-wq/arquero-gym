@@ -228,15 +228,30 @@ function sesionVista(estado) {
   const previo = paso.hechas[hechas - 1];
   const valor = {
     peso: previo ? previo.peso : paso.peso ?? sug?.peso ?? 0,
-    reps: previo ? previo.reps : paso.reps
+    reps: previo ? previo.reps : paso.elegido ?? paso.reps
   };
   const guardar = () => estado.guardarActiva();
   const ir = i => { a.idx = i; guardar(); estado.pintar(); scrollTo(0, 0); };
 
+  const conTiempo = paso.unidad === 's' || paso.unidad === 'min';
+  const meta = dato((paso.unidad === 'reps' ? 'Reps' : unidad) + (paso.porLado ? ' / lado' : ''), valor.reps);
+  const textoCrono = () => `⏱ Cronometrar ${num(valor.reps)} ${paso.unidad}`;
+  const crono = conTiempo && h('button', { class: 'sec', type: 'button', disabled: !valor.reps,
+    onclick: () => ponerReloj(estado, Math.round(valor.reps * (paso.unidad === 'min' ? 60 : 1)), ej.nombre) }, textoCrono());
+  const anotar = campo => {
+    if (campo === 'peso') paso.peso = valor.peso;
+    else {
+      paso.elegido = valor.reps;
+      meta.querySelector('dd').textContent = String(valor.reps);
+      if (crono) { crono.textContent = textoCrono(); crono.disabled = !valor.reps; }
+    }
+    guardar();
+  };
+
   const contador = (etiqueta, campo, salto) => {
     const entrada = h('input', { type: 'number', inputmode: 'decimal', min: 0, step: 'any', value: valor[campo], id: 'v-' + campo,
-      onchange: e => { valor[campo] = Math.max(0, Number(e.target.value) || 0); e.target.value = valor[campo]; if (campo === 'peso') { paso.peso = valor.peso; guardar(); } } });
-    const mover = s => () => { valor[campo] = Math.max(0, Math.round((valor[campo] + s) * 100) / 100); entrada.value = valor[campo]; if (campo === 'peso') { paso.peso = valor.peso; guardar(); } };
+      onchange: e => { valor[campo] = Math.max(0, Number(e.target.value) || 0); e.target.value = valor[campo]; anotar(campo); } });
+    const mover = s => () => { valor[campo] = Math.max(0, Math.round((valor[campo] + s) * 100) / 100); entrada.value = valor[campo]; anotar(campo); };
     return h('div', { class: 'contador' }, h('label', { for: 'v-' + campo }, etiqueta),
       h('button', { type: 'button', 'aria-label': `Menos ${etiqueta}`, onclick: mover(-salto) }, '−'), entrada,
       h('button', { type: 'button', 'aria-label': `Más ${etiqueta}`, onclick: mover(salto) }, '+'));
@@ -258,6 +273,7 @@ function sesionVista(estado) {
     P.adaptar(paso, otra);
     paso.hechas = [];
     delete paso.peso;
+    delete paso.elegido;
     guardar();
     estado.pintar();
   };
@@ -273,7 +289,7 @@ function sesionVista(estado) {
     animacion(ej),
     h('dl', { class: 'datos' },
       dato('Series', paso.series),
-      dato((paso.unidad === 'reps' ? 'Reps' : unidad) + (paso.porLado ? ' / lado' : ''), paso.reps),
+      meta,
       dato('Descanso', paso.descanso ? `${paso.descanso} s` : '—'),
       dato('RPE', num(paso.rpe))),
     h('div', { class: 'tarjeta' },
@@ -281,8 +297,7 @@ function sesionVista(estado) {
         ? `Última vez: ${num(sug.ultimo)} kg (${P.corta(sug.fecha)}). Sugerido: ${num(sug.peso)} kg, ${sug.motivo}.`
         : 'Primera vez: elige un peso cómodo y anótalo.'),
       h('div', { class: 'contadores' }, ej.carga && contador('Peso (kg)', 'peso', ej.incremento || 2.5), contador(unidad, 'reps', 1)),
-      (paso.unidad === 's' || paso.unidad === 'min') && h('button', { class: 'sec', type: 'button',
-        onclick: () => ponerReloj(estado, paso.reps * (paso.unidad === 'min' ? 60 : 1), ej.nombre) }, `⏱ Cronometrar ${paso.reps} ${paso.unidad}`),
+      crono,
       h('button', { class: completo ? 'sec grande' : 'pri grande', type: 'button', onclick: serieLista },
         completo ? `✔ ${hechas} ${hechas === 1 ? 'serie hecha' : 'series hechas'} · añadir otra` : `Serie lista (${hechas + 1} de ${paso.series})`),
       hechas > 0 && h('button', { class: 'enlace', type: 'button', onclick: () => { paso.hechas.pop(); guardar(); quitarReloj(estado); estado.pintar(); } }, 'Deshacer última serie'),
