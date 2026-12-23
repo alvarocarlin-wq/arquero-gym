@@ -108,7 +108,7 @@ export function validarRespaldo(r) {
   const d = r.datos;
   const lista = (v, ok) => Array.isArray(v) && v.every(x => x && typeof x === 'object' && ok(x));
   const texto = v => typeof v === 'string';
-  return lista(d.kv, x => x.k === 'ajustes' ? texto(x.v?.fechaInicio) && Array.isArray(x.v.diasGym) && Array.isArray(x.v.perfil?.lesiones) : x.k === 'activa' && (x.v === null || Array.isArray(x.v.pasos)))
+  return lista(d.kv, x => x.k === 'ajustes' ? texto(x.v?.fechaInicio) && Array.isArray(x.v.diasGym) && Array.isArray(x.v.perfil?.lesiones) : /^comida-\d{4}-\d{2}-\d{2}$/.test(x.k) ? typeof x.v?.agua === 'number' && Array.isArray(x.v.hechos) : x.k === 'activa' && (x.v === null || Array.isArray(x.v.pasos)))
     && lista(d.semanas, x => texto(x.lunes) && Array.isArray(x.gym) && Array.isArray(x.cancha))
     && lista(d.sesiones, x => texto(x.id) && texto(x.fecha) && texto(x.lunes) && lista(x.ejercicios, e => Array.isArray(e.hechas)))
     && lista(d.saltos, x => typeof x.id === 'number' && texto(x.fecha) && typeof (x.valor ?? x.cm) === 'number');

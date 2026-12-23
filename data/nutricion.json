@@ -1,0 +1,92 @@
+{
+  "aviso": "Orientaciones generales para deportistas, no una dieta personal. Si hay alergias, enfermedades, dudas de peso o el arquero es menor de edad, consulta a un nutricionista. No uses suplementos sin indicación profesional.",
+  "diario": [
+    "Desayuné",
+    "Comí fruta o verdura 3 veces o más",
+    "Proteína en cada comida principal",
+    "Colación antes o después de entrenar",
+    "Dormí 8 horas o más"
+  ],
+  "plato": [
+    {
+      "titulo": "Carbohidratos",
+      "texto": "Arroz, fideos, papas, pan, avena, legumbres. Son el combustible: más cuando hay partido o entrenamiento."
+    },
+    {
+      "titulo": "Proteínas",
+      "texto": "Huevo, pollo, pescado, carne, lácteos, legumbres. En cada comida, para recuperar."
+    },
+    {
+      "titulo": "Frutas y verduras",
+      "texto": "De varios colores, todos los días."
+    },
+    {
+      "titulo": "Grasas saludables",
+      "texto": "Palta, frutos secos, aceite de oliva, en poca cantidad."
+    }
+  ],
+  "dias": {
+    "partido": {
+      "nombre": "Día de partido",
+      "consejos": [
+        "Comida principal 3 a 4 horas antes: rica en carbohidratos, poca grasa y fibra",
+        "1 a 2 horas antes: colación liviana si tienes hambre",
+        "Toma agua durante el día y en el entretiempo",
+        "Al terminar: carbohidratos y proteína"
+      ],
+      "ejemplos": [
+        "Antes: arroz o fideos con pollo y salsa suave",
+        "Colación: plátano o pan con mermelada",
+        "Después: sándwich de huevo o pollo y un yogur"
+      ]
+    },
+    "vispera": {
+      "nombre": "Víspera de partido",
+      "consejos": [
+        "Incluye carbohidratos en todas las comidas",
+        "Come lo que ya conoces; no pruebes nada nuevo",
+        "Hidrátate y duerme bien"
+      ],
+      "ejemplos": [
+        "Fideos con salsa de tomate y atún",
+        "Avena con leche y fruta"
+      ]
+    },
+    "gimnasio": {
+      "nombre": "Día de gimnasio",
+      "consejos": [
+        "Colación 1 a 2 horas antes",
+        "Después: proteína y carbohidratos",
+        "Lleva agua y bebe entre series"
+      ],
+      "ejemplos": [
+        "Antes: yogur con avena y fruta",
+        "Después: arroz con huevo o pollo y ensalada"
+      ]
+    },
+    "cancha": {
+      "nombre": "Día de cancha",
+      "consejos": [
+        "Carbohidratos antes de entrenar",
+        "Bebe agua antes, durante y después",
+        "Come una comida completa al terminar"
+      ],
+      "ejemplos": [
+        "Antes: pan con palta o queso y fruta",
+        "Después: legumbres con arroz"
+      ]
+    },
+    "descanso": {
+      "nombre": "Día de descanso",
+      "consejos": [
+        "Mantén los horarios de comida",
+        "Proteína, verduras y algo de carbohidrato",
+        "No te saltes comidas para compensar"
+      ],
+      "ejemplos": [
+        "Pescado con papas y ensalada",
+        "Tortilla de verduras con pan"
+      ]
+    }
+  }
+}

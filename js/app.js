@@ -5,18 +5,19 @@ import { programaVista } from './vistas/programa.js';
 import { ejerciciosVista } from './vistas/ejercicios.js';
 import { progresoVista } from './vistas/progreso.js';
 import { ajustesVista } from './vistas/ajustes.js';
+import { comidaVista } from './vistas/comida.js';
 import { h, pantallaEncendida } from './ui.js';
 
-const VISTAS = { hoy: hoyVista, programa: programaVista, ejercicios: ejerciciosVista, progreso: progresoVista, ajustes: ajustesVista };
+const VISTAS = { hoy: hoyVista, programa: programaVista, ejercicios: ejerciciosVista, progreso: progresoVista, comida: comidaVista, ajustes: ajustesVista };
 
 export const ajustesIniciales = () => ({
-  fechaInicio: lunesDe(hoy()), diasGym: [0, 2, 4], partido: null, sonido: true, minutos: 60,
+  fechaInicio: lunesDe(hoy()), diasGym: [0, 2, 4], partido: null, sonido: true, minutos: 60, lugar: 'gym',
   tema: 'oscuro',
   perfil: { nombre: '', edad: null, nivel: 'principiante', lesiones: [] }
 });
 
 const estado = {
-  prog: null, ajustes: null, semanas: {}, sesiones: [], saltos: [], activa: null,
+  prog: null, nutricion: null, comida: {}, ajustes: null, semanas: {}, sesiones: [], saltos: [], activa: null,
 
   async cargar() {
     const kv = Object.fromEntries((await db.todos('kv')).map(r => [r.k, r.v]));
@@ -24,6 +25,7 @@ const estado = {
     this.ajustes = { ...base, ...kv.ajustes, perfil: { ...base.perfil, ...kv.ajustes?.perfil } };
     if (!kv.ajustes) await this.guardarAjustes();
     this.activa = kv.activa || null;
+    this.comida = Object.fromEntries(Object.entries(kv).filter(([k]) => k.startsWith('comida-')));
     this.semanas = Object.fromEntries((await db.todos('semanas')).map(s => [s.lunes, s]));
     this.sesiones = await db.todos('sesiones');
     this.saltos = (await db.todos('saltos')).sort((a, b) => a.fecha.localeCompare(b.fecha));
@@ -49,6 +51,7 @@ function pintar() {
 async function iniciar() {
   try {
     estado.prog = await (await fetch('data/programa.json')).json();
+    estado.nutricion = await (await fetch('data/nutricion.json')).json();
     await db.abrir();
     await estado.cargar();
   } catch (e) {

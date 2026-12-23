@@ -75,6 +75,11 @@ Si la app muestra "No se pudo abrir la app", casi siempre es una coma o comilla 
 - Semanas 4 y 8: descarga y test de salto. Al terminar la 8 empieza un nuevo ciclo con tu historial.
 - Para que otra persona use una réplica, basta con que la instale en su teléfono y complete Ajustes.
 
+## En casa y alimentación
+
+- En **Hoy** se elige **Gimnasio** o **En casa**. Los reemplazos sin implementos están en `casa` dentro de `data/programa.json`; los ejercicios válidos en casa llevan `"casa": true`.
+- La pestaña **Comida** muestra orientaciones según el día, un contador de agua y hábitos. Los textos se editan en `data/nutricion.json`. No es una dieta personal.
+
 ## Duración y sesiones parciales
 
 - En **Ajustes** se elige el tiempo máximo por sesión (60 minutos por defecto; 15 más en pretemporada). Si no cabe, la app acorta descansos, quita series y después omite los ejercicios marcados con `"opcional": true`.

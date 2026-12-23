@@ -129,7 +129,7 @@ const medio = v => Math.round(v * 2) / 2;
 export const perfilEdad = (prog, edad) => prog.edades.find(e => edad <= e.hasta) || prog.edades[prog.edades.length - 1];
 
 // Arma la lista de ejercicios de una sesión con series, repeticiones y esfuerzo ajustados.
-export function construirSesion(estado, clave, lunes, f) {
+export function construirSesion(estado, clave, lunes, f, lugar = estado.ajustes.lugar) {
   const prog = estado.prog, perfil = estado.ajustes.perfil;
   const semana = prog.semanas[infoSemana(estado, lunes).n - 1];
   const pre = config(estado, lunes).pretemporada;
@@ -149,10 +149,16 @@ export function construirSesion(estado, clave, lunes, f) {
     let id = (edad.reemplazar || {})[it.id] || it.id;
     for (const l of lesiones) id = l.reemplazar[id] || id;
     if (lesiones.some(l => l.quitar.includes(id))) continue;
+    if (lugar === 'casa') {
+      id = prog.casa[id] || id;
+      if (lesiones.some(l => l.quitar.includes(id)) || !prog.ejercicios[id].casa) continue;
+    }
     if (hasta === 2 && id === 'nordico') continue;
     if (pasos.some(p => p.id === id && p.bloque === it.bloque)) continue;
 
     let { series, reps, rpe } = it;
+    // En casa, un salto que reemplaza a un lanzamiento se trata como salto.
+    const tipo = lugar === 'casa' && it.tipo === 'potencia' && prog.ejercicios[id].impacto ? 'salto' : it.tipo;
     const fijo = it.tipo === 'calentamiento' || it.tipo === 'movilidad';
     if (!fijo) {
       if (it.tipo === 'principal') { series = semana.series; reps = semana.reps + (it.reps - 8); }
@@ -166,7 +172,7 @@ export function construirSesion(estado, clave, lunes, f) {
       if (vispera) { series = Math.min(series, 2); rpe = Math.max(3, rpe - 1); }
     }
     const paso = {
-      id, bloque: it.bloque, tipo: it.tipo, series, reps, rpe, unidad: it.unidad || 'reps',
+      id, bloque: it.bloque, tipo, series, reps, rpe, unidad: it.unidad || 'reps',
       porLado: !!it.porLado, descanso: it.descanso, opcional: !!it.opcional, hechas: [], sensacion: null
     };
     pasos.push(id === it.id ? paso : adaptar(paso, prog.ejercicios[id]));

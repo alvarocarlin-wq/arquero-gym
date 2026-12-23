@@ -76,7 +76,7 @@ export async function empezar(estado, clave, lunes = P.lunesDe(P.hoy())) {
   quitarReloj(estado);
   const info = P.infoSemana(estado, lunes);
   estado.activa = {
-    sesion: clave, lunes, fecha: f, inicio: Date.now(), ciclo: info.ciclo, n: info.n,
+    lugar: estado.ajustes.lugar || 'gym', sesion: clave, lunes, fecha: f, inicio: Date.now(), ciclo: info.ciclo, n: info.n,
     descarga: !!estado.prog.semanas[info.n - 1].descarga, idx: 0,
     bienestar, aligerada: P.evaluarBienestar(bienestar).aligerar,
     pasos: P.aplicarBienestar(P.construirSesion(estado, clave, lunes, f), bienestar)
@@ -133,6 +133,13 @@ export function hoyVista(estado) {
     return salida;
   }
 
+  const lugar = estado.ajustes.lugar || 'gym';
+  salida.push(h('div', { class: 'selector', role: 'group', 'aria-label': 'Dónde entrenas' },
+    [['gym', 'Gimnasio'], ['casa', 'En casa']].map(([v, t]) => h('button', {
+      type: 'button', class: lugar === v ? 'pri' : 'sec', 'aria-pressed': String(lugar === v),
+      onclick: async () => { estado.ajustes.lugar = v; await estado.guardarAjustes(); estado.pintar(); } }, t))));
+  if (lugar === 'casa') salida.push(h('p', { class: 'nota' }, 'Sin implementos: solo suelo y pared. Para subir la dificultad, baja más lento y haz pausas. El agarre y los tirones se trabajan mejor en el gimnasio.'));
+
   const semana = estado.prog.semanas[info.n - 1];
   const plan = P.planSemana(estado, lunes);
   const dia = plan.dias[P.diaSemana(f)];
@@ -181,7 +188,7 @@ function tarjetaSesion(estado, clave, lunes, f) {
   const series = pasos.reduce((n, p) => n + p.series, 0);
   return h('div', { class: 'tarjeta destacada' },
     h('div', { class: 'portada', style: `background-image:url("${foto}")` },
-      h('p', { class: 'etiqueta' }, `Sesión ${clave} · carga ${s.carga}`),
+      h('p', { class: 'etiqueta' }, `Sesión ${clave} · carga ${s.carga}${estado.ajustes.lugar === 'casa' ? ' · en casa' : ''}`),
       h('h2', {}, s.nombre),
       h('p', { class: 'resumen' }, `${pasos.length} ejercicios · ${series} series · unos ${P.minutos(pasos)} min`)),
     h('div', { class: 'contenido' },
@@ -245,7 +252,7 @@ function sesionVista(estado) {
 
   const cambiar = async () => {
     const otra = estado.prog.ejercicios[ej.alternativa];
-    if (!otra) return;
+    if (!otra || (a.lugar === 'casa' && !otra.casa)) return;
     if (hechas && !await confirmar('Cambiar ejercicio', 'Se borrarán las series marcadas en este ejercicio.', 'Cambiar')) return;
     paso.id = ej.alternativa;
     P.adaptar(paso, otra);
@@ -286,7 +293,8 @@ function sesionVista(estado) {
     h('div', { class: 'tarjeta' },
       h('h2', {}, 'Claves técnicas'), h('ul', {}, ej.claves.map(c => h('li', {}, c))),
       h('p', {}, h('strong', {}, 'Error común: '), ej.error),
-      h('button', { class: 'sec', type: 'button', onclick: cambiar }, `⇄ Cambiar por: ${estado.prog.ejercicios[ej.alternativa]?.nombre || '—'}`)),
+      (a.lugar !== 'casa' || estado.prog.ejercicios[ej.alternativa]?.casa)
+        && h('button', { class: 'sec', type: 'button', onclick: cambiar }, `⇄ Cambiar por: ${estado.prog.ejercicios[ej.alternativa]?.nombre || '—'}`)),
     h('div', { class: 'fila navegar' },
       h('button', { class: 'sec', type: 'button', disabled: a.idx === 0, onclick: () => ir(a.idx - 1) }, '‹ Anterior'),
       a.idx < total - 1
@@ -320,7 +328,7 @@ async function terminar(estado) {
   if (faltan && !await confirmar('Terminar sesión', `Quedan ${faltan} ejercicios sin completar.${parcial ? ' Se guardará como parcial y la sesión seguirá pendiente.' : ''}`, 'Guardar')) return;
   const registro = {
     id: `${a.fecha}-${a.sesion}-${a.inicio}`, sesion: a.sesion, lunes: a.lunes, fecha: a.fecha, inicio: a.inicio,
-    ciclo: a.ciclo, n: a.n, descarga: a.descarga, completa: !faltan, avance: P.avanceDe(a.pasos), bienestar: a.bienestar, aligerada: a.aligerada,
+    lugar: a.lugar, ciclo: a.ciclo, n: a.n, descarga: a.descarga, completa: !faltan, avance: P.avanceDe(a.pasos), bienestar: a.bienestar, aligerada: a.aligerada,
     ejercicios: a.pasos.filter(p => p.hechas.length).map(p => ({ id: p.id, series: p.series, reps: p.reps, hechas: p.hechas, sensacion: p.sensacion }))
   };
   await db.guardar('sesiones', registro);

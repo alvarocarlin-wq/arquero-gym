@@ -57,7 +57,7 @@ legend { font-weight: 700; margin-bottom: .4rem; padding: 0; }
 .lista-pasos .enlace { text-align: left; justify-content: flex-start; padding-left: 0; }
 ul, ol { padding-left: 1.3rem; }
 
-#nav { position: fixed; bottom: 0; left: 0; right: 0; display: grid; grid-template-columns: repeat(5, 1fr); background: var(--tarjeta); border-top: 1px solid var(--borde); padding-bottom: env(safe-area-inset-bottom); z-index: 5; }
+#nav { position: fixed; bottom: 0; left: 0; right: 0; display: grid; grid-template-columns: repeat(6, 1fr); background: var(--tarjeta); border-top: 1px solid var(--borde); padding-bottom: env(safe-area-inset-bottom); z-index: 5; }
 #nav a { display: flex; align-items: center; justify-content: center; min-height: 3.8rem; color: var(--tenue); text-decoration: none; font-size: .82rem; font-weight: 700; border-top: 4px solid transparent; }
 #nav a.actual { color: var(--tinta); border-top-color: var(--marca); }
 
@@ -113,6 +113,10 @@ summary strong + span { display: block; font-size: .95rem; color: var(--tenue); 
 
 .respuestas button { flex: 1; width: auto; margin: 0; min-width: 5rem; }
 .reporte { white-space: pre-wrap; overflow-wrap: anywhere; font: .9rem/1.4 ui-monospace, Consolas, monospace; background: var(--fondo); border-radius: .6rem; padding: .6rem; max-height: 40dvh; overflow: auto; }
+
+.selector { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+.vasos { font: 800 2.4rem/1 var(--titulos); color: var(--realce); text-align: center; margin: .3rem 0; }
+.opcion.ancha { margin: .35rem 0; }
 
 /* gráficos */
 .grafico { width: 100%; height: auto; touch-action: pan-y; }
@@ -204,3 +208,5 @@ progress::-moz-progress-bar { background: var(--marca); }
 .cifras b { display: block; font: 800 2.1rem/1.05 var(--titulos); color: var(--realce); }
 .cifras span { font-size: .68rem; text-transform: uppercase; letter-spacing: .08em; color: var(--tenue); font-weight: 700; }
 dialog { border-radius: 1.4rem; }
+#nav a { font-size: .68rem; min-width: 0; letter-spacing: 0; }
+#nav a.actual { font-weight: 800; }
