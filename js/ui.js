@@ -25,7 +25,8 @@ export function animacion(ej) {
     const p = caja.classList.toggle('pausada');
     boton.textContent = p ? '▶ Seguir' : '⏸ Pausa';
   } }, '⏸ Pausa');
-  return h('figure', {}, caja, h('figcaption', {}, ej.dibujo ? h('span', { class: 'etiqueta' }, 'Ilustración referencial') : h('span'), boton));
+  return h('figure', {}, caja, h('figcaption', {}, ej.dibujo ? h('span', { class: 'etiqueta' }, 'Ilustración referencial') : h('span'), boton),
+    ej.pasos && h('ol', { class: 'como' }, ej.pasos.map(p => h('li', {}, p))));
 }
 
 setInterval(() => {
