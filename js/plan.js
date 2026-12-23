@@ -94,7 +94,7 @@ export function planSemana(estado, lunes) {
     return {
       nombre, fecha: f, cancha: cfg.cancha.includes(i), partido: cfg.partido === i,
       gym: cfg.gym.includes(i), sesion: null,
-      hechas: estado.sesiones.filter(s => s.fecha === f), ...distancias(estado, f)
+      hechas: estado.sesiones.filter(s => s.fecha === f && GIMNASIO.includes(s.sesion)), ...distancias(estado, f)
     };
   });
   const realizadas = new Set(estado.sesiones.filter(s => s.lunes === lunes && cuenta(s)).map(s => s.sesion));
@@ -129,6 +129,10 @@ const medio = v => Math.round(v * 2) / 2;
 export const perfilEdad = (prog, edad) => prog.edades.find(e => edad <= e.hasta) || prog.edades[prog.edades.length - 1];
 
 // Arma la lista de ejercicios de una sesión con series, repeticiones y esfuerzo ajustados.
+export const enCasa = lugar => lugar === 'casa' || lugar === 'mochila';
+export const sirveEnCasa = (ej, lugar) => !!(ej.casa || (lugar === 'mochila' && ej.mochila));
+export const GIMNASIO = ['A', 'B', 'C', 'M'];
+
 export function construirSesion(estado, clave, lunes, f, lugar = estado.ajustes.lugar) {
   const prog = estado.prog, perfil = estado.ajustes.perfil;
   const semana = prog.semanas[infoSemana(estado, lunes).n - 1];
@@ -139,8 +143,10 @@ export function construirSesion(estado, clave, lunes, f, lugar = estado.ajustes.
   const { hasta } = distancias(estado, f);
   const vispera = hasta === 1;
   const sesion = prog.sesiones[clave];
+  // Las rutinas de partido no usan implementos ni dependen de dónde se entrena.
+  if (sesion.extra) lugar = null;
   const items = [
-    ...(clave === 'M' ? [] : prog.calentamiento.map(e => ({ ...e, bloque: 'Calentamiento', tipo: 'calentamiento' }))),
+    ...(clave === 'M' || sesion.extra ? [] : prog.calentamiento.map(e => ({ ...e, bloque: 'Calentamiento', tipo: 'calentamiento' }))),
     ...sesion.bloques.flatMap(b => b.ejercicios.map(e => ({ ...e, bloque: b.nombre })))
   ];
 
@@ -149,16 +155,16 @@ export function construirSesion(estado, clave, lunes, f, lugar = estado.ajustes.
     let id = (edad.reemplazar || {})[it.id] || it.id;
     for (const l of lesiones) id = l.reemplazar[id] || id;
     if (lesiones.some(l => l.quitar.includes(id))) continue;
-    if (lugar === 'casa') {
-      id = prog.casa[id] || id;
-      if (lesiones.some(l => l.quitar.includes(id)) || !prog.ejercicios[id].casa) continue;
+    if (enCasa(lugar)) {
+      id = (lugar === 'mochila' && prog.mochila[id]) || prog.casa[id] || id;
+      if (lesiones.some(l => l.quitar.includes(id)) || !sirveEnCasa(prog.ejercicios[id], lugar)) continue;
     }
     if (hasta === 2 && id === 'nordico') continue;
     if (pasos.some(p => p.id === id && p.bloque === it.bloque)) continue;
 
     let { series, reps, rpe } = it;
     // En casa, un salto que reemplaza a un lanzamiento se trata como salto.
-    const tipo = lugar === 'casa' && it.tipo === 'potencia' && prog.ejercicios[id].impacto ? 'salto' : it.tipo;
+    const tipo = enCasa(lugar) && it.tipo === 'potencia' && prog.ejercicios[id].impacto ? 'salto' : it.tipo;
     const fijo = it.tipo === 'calentamiento' || it.tipo === 'movilidad';
     if (!fijo) {
       if (it.tipo === 'principal') { series = semana.series; reps = semana.reps + (it.reps - 8); }
@@ -178,7 +184,7 @@ export function construirSesion(estado, clave, lunes, f, lugar = estado.ajustes.
     pasos.push(id === it.id ? paso : adaptar(paso, prog.ejercicios[id]));
   }
   // En pretemporada se permiten 15 minutos más.
-  const limite = estado.ajustes.minutos ?? 60;
+  const limite = sesion.extra ? 0 : estado.ajustes.minutos ?? 60;
   return recortar(pasos, limite && limite + (pre ? 15 : 0));
 }
 

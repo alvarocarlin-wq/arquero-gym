@@ -80,6 +80,13 @@ Si la app muestra "No se pudo abrir la app", casi siempre es una coma o comilla 
 - En **Hoy** se elige **Gimnasio** o **En casa**. Los reemplazos sin implementos están en `casa` dentro de `data/programa.json`; los ejercicios válidos en casa llevan `"casa": true`.
 - La pestaña **Comida** muestra orientaciones según el día, un contador de agua y hábitos. Los textos se editan en `data/nutricion.json`. No es una dieta personal.
 
+## Partido, mochila, videos y logros
+
+- **Calentamiento de partido** y **recuperación** son las sesiones `P` y `R` de `data/programa.json` (`"extra": true`: sin límite de tiempo y fuera de la cuenta semanal).
+- **Con mochila** usa los reemplazos de `mochila` y, para el resto, los de `casa`.
+- La sesión C comienza con **reacción a señales** (flechas al azar con sonido).
+- En cada ejercicio se puede guardar **un video propio** (hasta 60 MB). Queda solo en ese teléfono y **no se incluye en el respaldo**.
+
 ## Duración y sesiones parciales
 
 - En **Ajustes** se elige el tiempo máximo por sesión (60 minutos por defecto; 15 más en pretemporada). Si no cabe, la app acorta descansos, quita series y después omite los ejercicios marcados con `"opcional": true`.

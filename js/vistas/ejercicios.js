@@ -1,4 +1,5 @@
 import { h, animacion, dialogo, rutas } from '../ui.js';
+import { bloqueVideo } from '../video.js';
 
 let texto = '', grupo = 'Todos';
 const limpiar = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -35,6 +36,7 @@ function ficha(estado, e) {
   let cerrar;
   cerrar = dialogo(e.nombre, [
     animacion(e),
+    bloqueVideo(Object.keys(estado.prog.ejercicios).find(k => estado.prog.ejercicios[k] === e)),
     h('p', { class: 'etiqueta' }, e.grupo),
     h('h3', {}, 'Claves técnicas'), h('ul', {}, e.claves.map(c => h('li', {}, c))),
     h('p', {}, h('strong', {}, 'Error común: '), e.error),

@@ -13,7 +13,7 @@ export function programaVista(estado) {
   const semanas = estado.prog.semanas.map((s, i) => {
     const lunes = P.sumar(inicio, ((cicloVisto - 1) * 8 + i) * 7);
     const plan = P.planSemana(estado, lunes);
-    const hechas = new Set(estado.sesiones.filter(x => x.lunes === lunes && x.sesion !== 'M' && P.cuenta(x)).map(x => x.sesion)).size;
+    const hechas = new Set(estado.sesiones.filter(x => x.lunes === lunes && ['A', 'B', 'C'].includes(x.sesion) && P.cuenta(x)).map(x => x.sesion)).size;
     return h('details', { class: 'tarjeta', open: lunes === actual.lunes },
       h('summary', {},
         h('strong', {}, `Semana ${s.n}${s.descarga ? ' · Descarga' : ''}`),

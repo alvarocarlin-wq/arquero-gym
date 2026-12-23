@@ -1,5 +1,6 @@
 import * as db from '../db.js';
 import * as P from '../plan.js';
+import { bloqueVideo } from '../video.js';
 import { h, rutas, animacion, dialogo, confirmar, aviso, sonar, vibrar, num, prepararAudio } from '../ui.js';
 
 // ------------------------------------------------------------ descanso
@@ -54,6 +55,28 @@ function mostrarReloj(estado) {
   tic();
 }
 
+// ------------------------------------------------------------ señales de reacción
+function senales(estado, veces) {
+  prepararAudio();
+  const opciones = ['⬅ Izquierda', 'Derecha ➡', '⬆ Arriba', '⬇ Abajo'];
+  const texto = h('p', { class: 'senal', 'aria-live': 'assertive' }, 'Prepárate');
+  const cuenta = h('p', { class: 'nota' }, '');
+  let n = 0, espera = null;
+  const siguiente = () => {
+    if (n >= veces) { texto.textContent = '¡Listo!'; return; }
+    espera = setTimeout(() => {
+      n++;
+      texto.textContent = opciones[Math.floor(Math.random() * opciones.length)];
+      cuenta.textContent = `${n} de ${veces}`;
+      if (estado.ajustes.sonido) sonar();
+      vibrar();
+      espera = setTimeout(() => { texto.textContent = '· · ·'; siguiente(); }, 1200);
+    }, 1200 + Math.random() * 2000);
+  };
+  dialogo('Reacciona', [texto, cuenta], [{ texto: 'Cerrar', clase: 'pri' }], () => clearTimeout(espera));
+  siguiente();
+}
+
 // ------------------------------------------------------------ inicio de sesión
 export async function empezar(estado, clave, lunes = P.lunesDe(P.hoy())) {
   prepararAudio();
@@ -68,10 +91,11 @@ export async function empezar(estado, clave, lunes = P.lunesDe(P.hoy())) {
   }
   const f = P.hoy();
   const { hasta } = P.distancias(estado, f);
-  if (hasta === 0 && !await confirmar('Hoy es día de partido', '¿Seguro que quieres entrenar en el gimnasio?', 'Entrenar igual')) return;
+  const extra = !!estado.prog.sesiones[clave].extra;
+  if (!extra && hasta === 0 && !await confirmar('Hoy es día de partido', '¿Seguro que quieres entrenar en el gimnasio?', 'Entrenar igual')) return;
   if (hasta === 1 && (clave === 'A' || clave === 'C') &&
       !await confirmar('Mañana hay partido', 'Esta sesión carga las piernas. Se recomienda la sesión B o descansar.', 'Hacerla igual')) return;
-  const bienestar = await preguntarBienestar();
+  const bienestar = extra ? null : await preguntarBienestar();
   if (bienestar === false) return;
   quitarReloj(estado);
   const info = P.infoSemana(estado, lunes);
@@ -133,17 +157,28 @@ export function hoyVista(estado) {
     return salida;
   }
 
+  if (P.distancias(estado, f).hasta === 0 || P.distancias(estado, f).desde === 1) {
+    const clave = P.distancias(estado, f).hasta === 0 ? 'P' : 'R';
+    salida.push(h('div', { class: 'tarjeta atencion' }, h('h2', {}, estado.prog.sesiones[clave].nombre),
+      h('p', {}, estado.prog.sesiones[clave].nota),
+      h('button', { class: 'pri', type: 'button', onclick: () => empezar(estado, clave, lunes) }, 'Empezar')));
+  }
+
   const lugar = estado.ajustes.lugar || 'gym';
   salida.push(h('div', { class: 'selector', role: 'group', 'aria-label': 'Dónde entrenas' },
-    [['gym', 'Gimnasio'], ['casa', 'En casa']].map(([v, t]) => h('button', {
+    [['gym', 'Gimnasio'], ['casa', 'En casa'], ['mochila', 'Con mochila']].map(([v, t]) => h('button', {
       type: 'button', class: lugar === v ? 'pri' : 'sec', 'aria-pressed': String(lugar === v),
       onclick: async () => { estado.ajustes.lugar = v; await estado.guardarAjustes(); estado.pintar(); } }, t))));
   if (lugar === 'casa') salida.push(h('p', { class: 'nota' }, 'Sin implementos: solo suelo y pared. Para subir la dificultad, baja más lento y haz pausas. El agarre y los tirones se trabajan mejor en el gimnasio.'));
+  if (lugar === 'mochila') salida.push(h('p', { class: 'nota' }, 'En casa con una mochila cargada y dos bidones. Revisa que las asas y tapas estén firmes antes de levantar.'));
 
   const semana = estado.prog.semanas[info.n - 1];
   const plan = P.planSemana(estado, lunes);
   const dia = plan.dias[P.diaSemana(f)];
-  salida.push(h('p', { class: 'sub' }, `Ciclo ${info.ciclo} · Semana ${info.n} de 8 · ${semana.objetivo}${plan.cfg.pretemporada ? ' · Pretemporada' : ''}`));
+  const fase = ['Base', 'Base', 'Base', 'Descarga', 'Carga', 'Carga', 'Pico', 'Descarga'][info.n - 1];
+  salida.push(h('div', { class: 'fase' },
+    h('p', { class: 'sub' }, `Fase ${fase} · Ciclo ${info.ciclo} · Semana ${info.n} de 8 · ${semana.objetivo}${plan.cfg.pretemporada ? ' · Pretemporada' : ''}`),
+    h('progress', { max: 8, value: info.n, 'aria-label': `Semana ${info.n} de 8` })));
 
   const avisos = [];
   if (plan.cfg.porDefecto) avisos.push(h('div', { class: 'tarjeta atencion' },
@@ -188,7 +223,7 @@ function tarjetaSesion(estado, clave, lunes, f) {
   const series = pasos.reduce((n, p) => n + p.series, 0);
   return h('div', { class: 'tarjeta destacada' },
     h('div', { class: 'portada', style: `background-image:url("${foto}")` },
-      h('p', { class: 'etiqueta' }, `Sesión ${clave} · carga ${s.carga}${estado.ajustes.lugar === 'casa' ? ' · en casa' : ''}`),
+      h('p', { class: 'etiqueta' }, `Sesión ${clave} · carga ${s.carga}${P.enCasa(estado.ajustes.lugar) ? ' · en casa' : ''}`),
       h('h2', {}, s.nombre),
       h('p', { class: 'resumen' }, `${pasos.length} ejercicios · ${series} series · unos ${P.minutos(pasos)} min`)),
     h('div', { class: 'contenido' },
@@ -267,7 +302,7 @@ function sesionVista(estado) {
 
   const cambiar = async () => {
     const otra = estado.prog.ejercicios[ej.alternativa];
-    if (!otra || (a.lugar === 'casa' && !otra.casa)) return;
+    if (!otra || (P.enCasa(a.lugar) && !P.sirveEnCasa(otra, a.lugar))) return;
     if (hechas && !await confirmar('Cambiar ejercicio', 'Se borrarán las series marcadas en este ejercicio.', 'Cambiar')) return;
     paso.id = ej.alternativa;
     P.adaptar(paso, otra);
@@ -285,8 +320,10 @@ function sesionVista(estado) {
       h('progress', { max: total, value: a.pasos.filter(p => p.hechas.length >= p.series).length, 'aria-label': 'Avance de la sesión' })),
     a.aligerada && h('p', { class: 'tarjeta atencion' }, 'Sesión aligerada según cómo llegas hoy: menos series y menor esfuerzo.'),
     a.bienestar?.dolor && h('p', { class: 'tarjeta atencion' }, 'Indicaste dolor articular: se quitaron los saltos. Si duele al moverte, detente y consulta a un profesional.'),
+    estado.prog.sesiones[a.sesion].nota && h('p', { class: 'nota' }, estado.prog.sesiones[a.sesion].nota),
     h('h1', { class: 'nombre-ej' }, ej.nombre),
     animacion(ej),
+    bloqueVideo(paso.id),
     h('dl', { class: 'datos' },
       dato('Series', paso.series),
       meta,
@@ -298,6 +335,7 @@ function sesionVista(estado) {
         : 'Primera vez: elige un peso cómodo y anótalo.'),
       h('div', { class: 'contadores' }, ej.carga && contador('Peso (kg)', 'peso', ej.incremento || 2.5), contador(unidad, 'reps', 1)),
       crono,
+      ej.reaccion && h('button', { class: 'sec', type: 'button', onclick: () => senales(estado, valor.reps) }, '⚡ Iniciar señales'),
       h('button', { class: completo ? 'sec grande' : 'pri grande', type: 'button', onclick: serieLista },
         completo ? `✔ ${hechas} ${hechas === 1 ? 'serie hecha' : 'series hechas'} · añadir otra` : `Serie lista (${hechas + 1} de ${paso.series})`),
       hechas > 0 && h('button', { class: 'enlace', type: 'button', onclick: () => { paso.hechas.pop(); guardar(); quitarReloj(estado); estado.pintar(); } }, 'Deshacer última serie'),
@@ -308,7 +346,7 @@ function sesionVista(estado) {
     h('div', { class: 'tarjeta' },
       h('h2', {}, 'Claves técnicas'), h('ul', {}, ej.claves.map(c => h('li', {}, c))),
       h('p', {}, h('strong', {}, 'Error común: '), ej.error),
-      (a.lugar !== 'casa' || estado.prog.ejercicios[ej.alternativa]?.casa)
+      (!P.enCasa(a.lugar) || P.sirveEnCasa(estado.prog.ejercicios[ej.alternativa] || {}, a.lugar))
         && h('button', { class: 'sec', type: 'button', onclick: cambiar }, `⇄ Cambiar por: ${estado.prog.ejercicios[ej.alternativa]?.nombre || '—'}`)),
     h('div', { class: 'fila navegar' },
       h('button', { class: 'sec', type: 'button', disabled: a.idx === 0, onclick: () => ir(a.idx - 1) }, '‹ Anterior'),

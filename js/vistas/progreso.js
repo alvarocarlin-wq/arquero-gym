@@ -41,9 +41,12 @@ export function progresoVista(estado) {
     h('header', { class: 'cabecera' }, h('h1', {}, 'Progreso')),
     h('div', { class: 'cifras' },
       cifra(estado.sesiones.length, 'Sesiones'),
+      cifra(racha(estado), 'Semanas seguidas'),
       cifra(num(estado.sesiones.reduce((n, s) => n + s.ejercicios.reduce((m, e) => m + e.hechas.length, 0), 0)), 'Series'),
       cifra(salto ? `${num(salto.valor ?? salto.cm)}` : '—', 'Salto (cm)')),
     h('button', { class: 'pri', type: 'button', onclick: () => abrirReporte(estado) }, 'Enviar reporte al entrenador'),
+    antesYAhora(estado),
+    logros(estado),
     h('section', { class: 'tarjeta' }, h('h2', {}, 'Peso por ejercicio (kg)'),
       ids.length ? [selector, grafico(pesos, 'kg'), tabla(pesos, 'kg')] : h('p', {}, 'Cuando guardes una sesión con pesos, aquí verás tu avance.')),
     h('section', { class: 'tarjeta' }, h('h2', {}, 'Tests físicos'), selTest,
@@ -60,6 +63,55 @@ export function progresoVista(estado) {
           estado.pintar();
         } }, 'Borrar')))))
   ];
+}
+
+// Semanas consecutivas con al menos 2 sesiones de gimnasio. La semana en curso no corta la racha.
+function racha(estado) {
+  const porSemana = {};
+  for (const s of estado.sesiones) if (['A', 'B', 'C'].includes(s.sesion) && P.cuenta(s)) porSemana[s.lunes] = (porSemana[s.lunes] || 0) + 1;
+  let lunes = P.lunesDe(P.hoy()), n = 0;
+  if (!(porSemana[lunes] >= 2)) lunes = P.sumar(lunes, -7);
+  while (porSemana[lunes] >= 2) { n++; lunes = P.sumar(lunes, -7); }
+  return n;
+}
+
+const valorDe = s => s.valor ?? s.cm;
+
+function cambios(estado) {
+  return estado.prog.tests.map(t => {
+    const m = estado.saltos.filter(s => (s.tipo || 'vertical') === t.id);
+    if (!m.length) return null;
+    const antes = valorDe(m[0]), ahora = valorDe(m[m.length - 1]);
+    const dif = Math.round((ahora - antes) * 100) / 100;
+    return { t, n: m.length, antes, ahora, dif, mejora: t.menorEsMejor ? -dif : dif };
+  }).filter(Boolean);
+}
+
+function antesYAhora(estado) {
+  const c = cambios(estado);
+  return h('section', { class: 'tarjeta' }, h('h2', {}, 'Antes y ahora'),
+    c.length ? h('ul', { class: 'registros' }, c.map(x => h('li', {},
+      h('span', {}, x.t.nombre),
+      x.n < 2 ? h('small', {}, `${num(x.ahora)} ${x.t.unidad} · repite el test`)
+        : h('strong', { class: x.mejora > 0 ? 'mejora' : x.mejora < 0 ? 'baja' : '' },
+          `${num(x.antes)} → ${num(x.ahora)} ${x.t.unidad} (${x.dif > 0 ? '+' : ''}${num(x.dif)})`))))
+      : h('p', {}, 'Registra un test físico para comparar tu avance.'));
+}
+
+function logros(estado) {
+  const n = estado.sesiones.filter(s => P.GIMNASIO.includes(s.sesion) && P.cuenta(s)).length;
+  const r = racha(estado);
+  const salto = cambios(estado).find(x => x.t.id === 'vertical');
+  const lista = [
+    ['Primera sesión', n >= 1], ['10 sesiones', n >= 10], ['25 sesiones', n >= 25], ['50 sesiones', n >= 50],
+    ['4 semanas seguidas', r >= 4], ['8 semanas seguidas', r >= 8], ['+3 cm de salto', salto?.mejora >= 3]
+  ];
+  const records = Object.entries(estado.prog.ejercicios)
+    .map(([id, e]) => [e.nombre, Math.max(0, ...P.historial(estado, id).map(P.pesoMax))])
+    .filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  return h('section', { class: 'tarjeta' }, h('h2', {}, 'Logros'),
+    h('ul', { class: 'logros' }, lista.map(([t, ok]) => h('li', { class: ok ? 'ok' : '' }, `${ok ? '🏆' : '🔒'} ${t}`))),
+    records.length > 0 && [h('h3', {}, 'Récords de peso'), h('ul', { class: 'registros' }, records.map(([t, v]) => h('li', {}, h('span', {}, t), h('strong', {}, `${num(v)} kg`))))]);
 }
 
 const cifra = (v, t) => h('div', {}, h('b', {}, String(v)), h('span', {}, t));

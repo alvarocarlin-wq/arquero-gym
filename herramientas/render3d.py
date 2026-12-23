@@ -9,7 +9,7 @@ from PIL import Image, ImageDraw, ImageFont
 ANCHO, ALTO = 800, 600          # se reduce a 640 x 480 al guardar
 SUELO = 138.0
 # Posturas vistas de frente; el resto se ve de perfil.
-FRONTALES = {"jumping_jacks", "sosten", "paso_lateral", "press_hombro"}
+FRONTALES = {"jumping_jacks", "sosten", "paso_lateral", "press_hombro", "press_bidones", "paseo_bidones"}
 MIRA_IZQUIERDA = set()
 # Cámara (giro en grados, altura): desde arriba en los ejercicios de suelo que de lado no se entienden.
 CAMARAS = {
@@ -28,7 +28,7 @@ COLOR = {
     "piel": (0.78, 0.55, 0.42), "camiseta": (0.62, 0.90, 0.10), "short": (0.07, 0.09, 0.14), "short2": (0.10, 0.50, 0.95), "colchoneta": (0.22, 0.24, 0.34),
     "media": (0.90, 0.92, 0.95), "zapato": (0.95, 0.33, 0.16), "pelo": (0.10, 0.07, 0.05),
     "metal": (0.42, 0.45, 0.52), "disco": (0.05, 0.05, 0.07), "cajon": (0.60, 0.40, 0.20),
-    "balon": (0.95, 0.38, 0.14),
+    "balon": (0.95, 0.38, 0.14), "mochila": (0.82, 0.16, 0.32), "bidon": (0.25, 0.75, 0.95),
 }
 MATERIALES = list(COLOR)
 
@@ -144,6 +144,11 @@ def escena(nombre, pose):
             prim.append(("b", "cajon", (np.array([x + 14, alto - 2, 0], dtype=np.float32), np.array([15, 2.5, 13], dtype=np.float32))))
             for dx in (2, 26):
                 prim.append(("b", "metal", (np.array([x + dx, (alto - 4) / 2, -11], dtype=np.float32), np.array([1.6, (alto - 4) / 2, 1.6], dtype=np.float32))))
+        elif e[0] in ("mochila", "bidon"):
+            _, x, y = e
+            medio = (11, 13, 9) if e[0] == "mochila" else (6.5, 10, 6.5)
+            z_bulto = 0 if frontal else 3
+            prim.append(("b", e[0], (np.array([x - 100, SUELO - y, z_bulto], dtype=np.float32), np.array(medio, dtype=np.float32))))
         elif e[0] == "linea":
             _, x1, y1, x2, y2 = e
             a, b = punto((x1, y1), 0), punto((x2, y2), 0)

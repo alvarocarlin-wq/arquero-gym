@@ -1,8 +1,8 @@
 // Service worker: deja toda la app (incluidas las imágenes) disponible sin conexión.
-const CACHE = 'arquero-gym-v5';
+const CACHE = 'arquero-gym-v6';
 const BASE = [
   './', 'index.html', 'manifest.webmanifest', 'css/styles.css',
-  'js/app.js', 'js/db.js', 'js/plan.js', 'js/ui.js', 'js/reporte.js',
+  'js/app.js', 'js/db.js', 'js/plan.js', 'js/ui.js', 'js/reporte.js', 'js/video.js',
   'js/vistas/hoy.js', 'js/vistas/programa.js', 'js/vistas/ejercicios.js',
   'js/vistas/progreso.js', 'js/vistas/ajustes.js', 'js/vistas/comida.js',
   'data/programa.json', 'data/nutricion.json',
@@ -34,7 +34,7 @@ self.addEventListener('install', event => {
 
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
-    for (const k of await caches.keys()) if (k !== CACHE) await caches.delete(k);
+    for (const k of await caches.keys()) if (k !== CACHE && k !== 'arquero-gym-videos') await caches.delete(k);
     await self.clients.claim();
   })());
 });

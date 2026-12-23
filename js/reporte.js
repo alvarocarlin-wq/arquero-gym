@@ -14,7 +14,7 @@ export function textoReporte(estado, dias) {
     '', `SESIONES (${sesiones.length})`
   ];
   for (const s of sesiones) {
-    const notas = [s.lugar === 'casa' && 'en casa', !s.completa && 'incompleta', s.aligerada && 'aligerada', s.bienestar?.dolor && 'DOLOR ARTICULAR',
+    const notas = [P.enCasa(s.lugar) && (s.lugar === 'mochila' ? 'en casa con mochila' : 'en casa'), !s.completa && 'incompleta', s.aligerada && 'aligerada', s.bienestar?.dolor && 'DOLOR ARTICULAR',
       s.bienestar?.sueno === 2 && 'durmió mal', s.bienestar?.cansancio === 2 && 'muy cansado', s.bienestar?.musculos === 2 && 'mucho dolor muscular'].filter(Boolean);
     const duros = s.ejercicios.filter(e => e.sensacion === 'duro').map(e => prog.ejercicios[e.id]?.nombre || e.id);
     lineas.push(`- ${P.corta(s.fecha)}: ${prog.sesiones[s.sesion]?.nombre || s.sesion}${notas.length ? ' (' + notas.join(', ') + ')' : ''}`);

@@ -32,8 +32,8 @@
   "lesiones": {
     "rodilla": {"nombre": "Rodilla", "quitar": ["salto_cajon", "salto_pausa", "salto_lateral", "paso_lateral", "salto_contramov", "puntas", "nordico", "salto_largo"], "reemplazar": {"bulgara": "sentadilla_cajon", "zancada_lateral": "puente_una_pierna"}},
     "tobillo": {"nombre": "Tobillo", "quitar": ["salto_cajon", "salto_pausa", "salto_lateral", "salto_contramov", "puntas", "salto_largo"], "reemplazar": {}},
-    "hombro": {"nombre": "Hombro", "quitar": ["lanz_cabeza", "press_hombro", "pase_pecho", "flexion_pica", "flexion_explosiva"], "reemplazar": {"press_banca": "rot_externa", "jalon": "remo_polea"}},
-    "espalda": {"nombre": "Espalda baja", "quitar": ["lanz_cabeza", "lanz_rotacional", "superman", "giro_ruso"], "reemplazar": {"rdl_mancuernas": "puente_gluteo", "hip_thrust": "puente_gluteo", "lenador": "pallof"}},
+    "hombro": {"nombre": "Hombro", "quitar": ["lanz_cabeza", "press_hombro", "pase_pecho", "flexion_pica", "flexion_explosiva", "press_bidones"], "reemplazar": {"press_banca": "rot_externa", "jalon": "remo_polea"}},
+    "espalda": {"nombre": "Espalda baja", "quitar": ["lanz_cabeza", "lanz_rotacional", "superman", "giro_ruso", "rdl_mochila", "remo_mochila"], "reemplazar": {"rdl_mancuernas": "puente_gluteo", "hip_thrust": "puente_gluteo", "lenador": "pallof"}},
     "ingle": {"nombre": "Ingle o aductor", "quitar": ["copenhague", "salto_lateral", "cosaca", "zancada_lat_casa"], "reemplazar": {"zancada_lateral": "subida_cajon"}}
   },
 
@@ -94,6 +94,9 @@
       ]}
     ]},
     "C": {"nombre": "Empuje lateral y una pierna", "carga": "media", "bloques": [
+      {"nombre": "Agilidad y reacción", "ejercicios": [
+        {"id": "reaccion", "tipo": "accesorio", "series": 2, "reps": 6, "descanso": 30, "rpe": 7}
+      ]},
       {"nombre": "Potencia", "ejercicios": [
         {"id": "salto_lateral", "tipo": "salto", "series": 3, "reps": 4, "porLado": true, "descanso": 75, "rpe": 6},
         {"id": "salto_contramov", "tipo": "salto", "series": 3, "reps": 4, "descanso": 90, "rpe": 6}
@@ -119,6 +122,32 @@
         {"id": "rot_toracica", "tipo": "movilidad", "series": 2, "reps": 8, "porLado": true, "descanso": 0, "rpe": 3},
         {"id": "balanceo_aductor", "tipo": "movilidad", "series": 2, "reps": 8, "porLado": true, "descanso": 0, "rpe": 3},
         {"id": "dead_bug", "tipo": "accesorio", "series": 2, "reps": 8, "porLado": true, "descanso": 45, "rpe": 4}
+      ]}
+    ]},
+    "P": {"nombre": "Calentamiento de partido", "carga": "activación", "extra": true, "nota": "Unos 20 minutos, terminando poco antes de entrar. No debes llegar cansado. Súmale atajadas y saques con tu entrenador.", "bloques": [
+      {"nombre": "Movilidad", "ejercicios": [
+        {"id": "trote", "tipo": "movilidad", "series": 1, "reps": 3, "unidad": "min", "porLado": false, "descanso": 0, "rpe": 4},
+        {"id": "circulos_hombro", "tipo": "movilidad", "series": 1, "reps": 10, "unidad": "reps", "porLado": false, "descanso": 0, "rpe": 4},
+        {"id": "circulos_cadera", "tipo": "movilidad", "series": 1, "reps": 8, "unidad": "reps", "porLado": true, "descanso": 0, "rpe": 4},
+        {"id": "zancada_rot", "tipo": "movilidad", "series": 1, "reps": 5, "unidad": "reps", "porLado": true, "descanso": 0, "rpe": 4}
+      ]},
+      {"nombre": "Activación", "ejercicios": [
+        {"id": "paso_lateral", "tipo": "movilidad", "series": 1, "reps": 5, "unidad": "reps", "porLado": true, "descanso": 30, "rpe": 6},
+        {"id": "puntas", "tipo": "movilidad", "series": 1, "reps": 5, "unidad": "reps", "porLado": false, "descanso": 30, "rpe": 6},
+        {"id": "salto_contramov", "tipo": "movilidad", "series": 2, "reps": 3, "unidad": "reps", "porLado": false, "descanso": 45, "rpe": 7}
+      ]},
+      {"nombre": "Reacción", "ejercicios": [
+        {"id": "reaccion", "tipo": "movilidad", "series": 2, "reps": 6, "unidad": "reps", "porLado": false, "descanso": 30, "rpe": 7}
+      ]}
+    ]},
+    "R": {"nombre": "Recuperación después del partido", "carga": "muy suave", "extra": true, "nota": "Bebe agua, come carbohidratos y proteína en las primeras horas y duerme bien. Si hay dolor fuerte o hinchazón, avisa y no hagas estos ejercicios.", "bloques": [
+      {"nombre": "Vuelta a la calma", "ejercicios": [
+        {"id": "circulos_cadera", "tipo": "movilidad", "series": 1, "reps": 6, "unidad": "reps", "porLado": true, "descanso": 0, "rpe": 2},
+        {"id": "flexor_cadera", "tipo": "movilidad", "series": 2, "reps": 30, "unidad": "s", "porLado": true, "descanso": 0, "rpe": 2},
+        {"id": "mariposa", "tipo": "movilidad", "series": 2, "reps": 30, "unidad": "s", "porLado": false, "descanso": 0, "rpe": 2},
+        {"id": "balanceo_aductor", "tipo": "movilidad", "series": 1, "reps": 6, "unidad": "reps", "porLado": true, "descanso": 0, "rpe": 2},
+        {"id": "libro_abierto", "tipo": "movilidad", "series": 1, "reps": 6, "unidad": "reps", "porLado": true, "descanso": 0, "rpe": 2},
+        {"id": "rot_toracica", "tipo": "movilidad", "series": 1, "reps": 6, "unidad": "reps", "porLado": true, "descanso": 0, "rpe": 2}
       ]}
     ]}
   },
@@ -196,8 +225,50 @@
     "superman": {"casa": true, "porLado": false, "nombre": "Superman", "grupo": "Espalda", "foto": "Superman", "alternativa": "bird_dog", "claves": ["Eleva brazos y piernas solo un poco", "Mirada al suelo y pausa arriba"], "error": "Levantar la cabeza y forzar el cuello"},
     "flexion_pica": {"pasos": ["Manos y pies en el suelo con la cadera alta, formando una V invertida.", "Dobla los codos y lleva la cabeza hacia el suelo, entre las manos. Empuja para subir."], "casa": true, "porLado": false, "nombre": "Flexión en pica", "grupo": "Hombros", "dibujo": "flexion_pica", "alternativa": "flexiones", "claves": ["Cadera alta formando una V invertida", "Lleva la cabeza entre las manos"], "error": "Abrir los codos hacia los lados"},
     "plancha": {"casa": true, "porLado": false, "nombre": "Plancha frontal", "grupo": "Core", "foto": "Plank", "alternativa": "dead_bug", "claves": ["Codos bajo los hombros", "Aprieta abdomen y glúteos"], "error": "Hundir la zona lumbar", "unidad": "s", "reps": 30},
-    "giro_ruso": {"casa": true, "porLado": true, "nombre": "Giro ruso sin peso", "grupo": "Core", "foto": "Russian_Twist", "alternativa": "plancha_toque", "claves": ["Tronco algo inclinado con espalda recta", "Gira desde las costillas"], "error": "Redondear la espalda"}
+    "giro_ruso": {"casa": true, "porLado": true, "nombre": "Giro ruso sin peso", "grupo": "Core", "foto": "Russian_Twist", "alternativa": "plancha_toque", "claves": ["Tronco algo inclinado con espalda recta", "Gira desde las costillas"], "error": "Redondear la espalda"},
+    "reaccion": {"porLado": false, "casa": true, "reaccion": true, "dibujo": "paso_lateral", "nombre": "Reacción a señales", "grupo": "Agilidad", "alternativa": "paso_lateral", "claves": ["Espera en posición de arquero, peso adelante", "Reacciona con un paso y vuelve al centro"], "error": "Adivinar la señal antes de que aparezca", "pasos": ["Deja el teléfono a la vista y ponte en posición de arquero.", "Toca «Iniciar señales»: muévete hacia donde indique y vuelve al centro."]},
+    "sentadilla_mochila": {"porLado": false, "mochila": true, "carga": true, "incremento": 1, "dibujo": "sentadilla_mochila", "nombre": "Sentadilla con mochila al pecho", "grupo": "Piernas", "alternativa": "sentadilla_libre", "claves": ["Abraza la mochila pegada al pecho", "Baja controlado con los talones apoyados"], "error": "Encorvar la espalda", "pasos": ["Llena una mochila con botellas o libros y abrázala contra el pecho.", "Baja a sentadilla y sube empujando el suelo."]},
+    "rdl_mochila": {"porLado": false, "mochila": true, "carga": true, "incremento": 1, "dibujo": "rdl_mochila", "nombre": "Peso muerto rumano con mochila", "grupo": "Piernas", "alternativa": "puente_una_pierna", "claves": ["Lleva la cadera atrás", "Espalda recta y mochila cerca de las piernas"], "error": "Doblar la espalda", "pasos": ["De pie, sostén la mochila con las dos manos.", "Inclina el tronco llevando la cadera atrás y vuelve a subir."]},
+    "remo_mochila": {"porLado": false, "mochila": true, "carga": true, "incremento": 1, "dibujo": "remo_mochila", "nombre": "Remo con mochila", "grupo": "Espalda", "alternativa": "superman", "claves": ["Tronco inclinado y firme", "Lleva los codos hacia la cadera"], "error": "Dar tirones con la espalda", "pasos": ["Inclina el tronco con la espalda recta y toma la mochila colgando.", "Tira de la mochila hacia el ombligo, pausa y baja lento."]},
+    "press_bidones": {"porLado": false, "mochila": true, "carga": true, "incremento": 0.5, "dibujo": "press_bidones", "nombre": "Press de hombro con bidones", "grupo": "Hombros", "alternativa": "flexion_pica", "claves": ["Aprieta glúteos y abdomen", "Sube hasta estirar los codos"], "error": "Arquear la zona lumbar", "pasos": ["Con una rodilla en el suelo, sostén un bidón o botella grande en cada mano a la altura de los hombros.", "Empuja hacia arriba y baja controlado."]},
+    "paseo_bidones": {"porLado": false, "mochila": true, "carga": true, "incremento": 1, "dibujo": "paseo_bidones", "unidad": "m", "reps": 30, "nombre": "Paseo con bidones", "grupo": "Agarre", "alternativa": "plancha", "claves": ["Hombros atrás y pecho alto", "Pasos cortos sin balancearte"], "error": "Inclinarse hacia un lado", "pasos": ["Toma un bidón lleno en cada mano.", "Camina erguido la distancia indicada apretando fuerte."]}
   },
 
-  "casa": {"trote": "jumping_jacks", "salto_cajon": "salto_pausa", "lanz_cabeza": "salto_largo", "goblet": "sentadilla_libre", "sentadilla_cajon": "sentadilla_libre", "bulgara": "zancada_casa", "rdl_mancuernas": "puente_una_pierna", "talon_una": "talon_casa", "pallof": "plancha_toque", "pase_pecho": "flexion_explosiva", "lanz_rotacional": "paso_lateral", "press_banca": "flexiones", "remo_mano": "superman", "remo_polea": "superman", "press_hombro": "flexion_pica", "rot_externa": "deslizamiento_pared", "granjero": "plancha", "zancada_lateral": "zancada_lat_casa", "subida_cajon": "zancada_caminando", "hip_thrust": "puente_gluteo", "jalon": "superman", "nordico": "puente_una_pierna", "lenador": "giro_ruso", "copenhague": "aduccion"}
+  "casa": {
+    "trote": "jumping_jacks",
+    "salto_cajon": "salto_pausa",
+    "lanz_cabeza": "salto_largo",
+    "goblet": "sentadilla_libre",
+    "sentadilla_cajon": "sentadilla_libre",
+    "bulgara": "zancada_casa",
+    "rdl_mancuernas": "puente_una_pierna",
+    "talon_una": "talon_casa",
+    "pallof": "plancha_toque",
+    "pase_pecho": "flexion_explosiva",
+    "lanz_rotacional": "paso_lateral",
+    "press_banca": "flexiones",
+    "remo_mano": "superman",
+    "remo_polea": "superman",
+    "press_hombro": "flexion_pica",
+    "rot_externa": "deslizamiento_pared",
+    "granjero": "plancha",
+    "zancada_lateral": "zancada_lat_casa",
+    "subida_cajon": "zancada_caminando",
+    "hip_thrust": "puente_gluteo",
+    "jalon": "superman",
+    "nordico": "puente_una_pierna",
+    "lenador": "giro_ruso",
+    "copenhague": "aduccion"
+  },
+
+  "mochila": {
+    "goblet": "sentadilla_mochila",
+    "sentadilla_cajon": "sentadilla_mochila",
+    "rdl_mancuernas": "rdl_mochila",
+    "remo_mano": "remo_mochila",
+    "remo_polea": "remo_mochila",
+    "jalon": "remo_mochila",
+    "press_hombro": "press_bidones",
+    "granjero": "paseo_bidones"
+  }
 }
