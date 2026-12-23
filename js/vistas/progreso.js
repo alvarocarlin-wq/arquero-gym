@@ -15,6 +15,7 @@ export function progresoVista(estado) {
   const pesos = elegido ? P.historial(estado, elegido).filter(e => P.pesoMax(e) > 0).map(e => ({ fecha: e.fecha, v: P.pesoMax(e) })) : [];
 
   const tests = estado.prog.tests;
+  const salto = estado.saltos.filter(s => (s.tipo || 'vertical') === 'vertical').pop();
   const test = tests.find(t => t.id === testElegido) || tests[0];
   const medidas = estado.saltos.filter(s => (s.tipo || 'vertical') === test.id).map(s => ({ ...s, v: s.valor ?? s.cm }));
   const selTest = h('select', { 'aria-label': 'Test', id: 'test', onchange: e => { testElegido = e.target.value; estado.pintar(); } },
@@ -38,7 +39,10 @@ export function progresoVista(estado) {
 
   return [
     h('header', { class: 'cabecera' }, h('h1', {}, 'Progreso')),
-    h('p', { class: 'sub' }, `${estado.sesiones.length} sesiones guardadas`),
+    h('div', { class: 'cifras' },
+      cifra(estado.sesiones.length, 'Sesiones'),
+      cifra(num(estado.sesiones.reduce((n, s) => n + s.ejercicios.reduce((m, e) => m + e.hechas.length, 0), 0)), 'Series'),
+      cifra(salto ? `${num(salto.valor ?? salto.cm)}` : '—', 'Salto (cm)')),
     h('button', { class: 'pri', type: 'button', onclick: () => abrirReporte(estado) }, 'Enviar reporte al entrenador'),
     h('section', { class: 'tarjeta' }, h('h2', {}, 'Peso por ejercicio (kg)'),
       ids.length ? [selector, grafico(pesos, 'kg'), tabla(pesos, 'kg')] : h('p', {}, 'Cuando guardes una sesión con pesos, aquí verás tu avance.')),
@@ -57,6 +61,8 @@ export function progresoVista(estado) {
         } }, 'Borrar')))))
   ];
 }
+
+const cifra = (v, t) => h('div', {}, h('b', {}, String(v)), h('span', {}, t));
 
 function tabla(datos, unidad) {
   return h('details', {}, h('summary', {}, 'Ver tabla'), h('table', {},

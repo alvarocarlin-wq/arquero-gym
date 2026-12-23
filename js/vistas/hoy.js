@@ -1,6 +1,6 @@
 import * as db from '../db.js';
 import * as P from '../plan.js';
-import { h, animacion, dialogo, confirmar, aviso, sonar, vibrar, num, prepararAudio } from '../ui.js';
+import { h, rutas, animacion, dialogo, confirmar, aviso, sonar, vibrar, num, prepararAudio } from '../ui.js';
 
 // ------------------------------------------------------------ descanso
 let reloj = null;
@@ -138,11 +138,12 @@ export function hoyVista(estado) {
   const dia = plan.dias[P.diaSemana(f)];
   salida.push(h('p', { class: 'sub' }, `Ciclo ${info.ciclo} · Semana ${info.n} de 8 · ${semana.objetivo}${plan.cfg.pretemporada ? ' · Pretemporada' : ''}`));
 
-  if (plan.cfg.porDefecto) salida.push(h('div', { class: 'tarjeta atencion' },
+  const avisos = [];
+  if (plan.cfg.porDefecto) avisos.push(h('div', { class: 'tarjeta atencion' },
     h('p', {}, 'Esta semana no está programada: indica los días de cancha y de partido.'),
     h('a', { class: 'boton sec', href: '#programa' }, 'Programar semana')));
 
-  if (semana.test && !estado.saltos.some(s => (s.tipo || 'vertical') === 'vertical' && P.lunesDe(s.fecha) === lunes)) salida.push(h('div', { class: 'tarjeta atencion' },
+  if (semana.test && !estado.saltos.some(s => (s.tipo || 'vertical') === 'vertical' && P.lunesDe(s.fecha) === lunes)) avisos.push(h('div', { class: 'tarjeta atencion' },
     h('p', {}, 'Semana de test: mide tu salto vertical antes de una sesión.'),
     h('a', { class: 'boton sec', href: '#progreso' }, 'Registrar salto')));
 
@@ -159,9 +160,9 @@ export function hoyVista(estado) {
       prox && h('p', {}, `Próxima: ${prox.nombre} ${P.corta(prox.fecha)}, ${estado.prog.sesiones[prox.sesion].nombre}.`)));
   }
 
-  salida.push(h('h2', {}, 'Elegir otra sesión'), h('div', { class: 'rejilla' },
+  salida.push(...avisos, h('h2', {}, 'Elegir otra sesión'), h('div', { class: 'rejilla' },
     Object.entries(estado.prog.sesiones).map(([k, s]) => h('button', { class: 'sec', type: 'button', onclick: () => empezar(estado, k) },
-      `${k} · ${s.nombre}${P.hecha(estado, lunes, k) ? ' ✔' : ''}`))));
+      h('b', {}, k), `${s.nombre}${P.hecha(estado, lunes, k) ? ' ✔' : ''}`))));
   return salida;
 }
 
@@ -173,12 +174,18 @@ const fechaLarga = f => {
 function tarjetaSesion(estado, clave, lunes, f) {
   const s = estado.prog.sesiones[clave];
   const pasos = P.construirSesion(estado, clave, lunes, f);
+  const propios = pasos.filter(p => p.bloque !== 'Calentamiento');
+  const foto = rutas(estado.prog.ejercicios[(propios[0] || pasos[0]).id])[1];
+  const series = pasos.reduce((n, p) => n + p.series, 0);
   return h('div', { class: 'tarjeta destacada' },
-    h('p', { class: 'etiqueta' }, `Sesión ${clave} · carga ${s.carga}`),
-    h('h2', {}, s.nombre),
-    h('ol', { class: 'lista-pasos' }, pasos.filter(p => p.bloque !== 'Calentamiento').map(p =>
-      h('li', {}, `${estado.prog.ejercicios[p.id].nombre} · ${p.series} × ${p.reps}${p.unidad === 'reps' ? '' : ' ' + p.unidad}`))),
-    h('button', { class: 'pri grande', type: 'button', onclick: () => empezar(estado, clave, lunes) }, 'Empezar sesión'));
+    h('div', { class: 'portada', style: `background-image:url("${foto}")` },
+      h('p', { class: 'etiqueta' }, `Sesión ${clave} · carga ${s.carga}`),
+      h('h2', {}, s.nombre),
+      h('p', { class: 'resumen' }, `${pasos.length} ejercicios · ${series} series`)),
+    h('div', { class: 'contenido' },
+      h('button', { class: 'pri grande', type: 'button', onclick: () => empezar(estado, clave, lunes) }, 'Empezar sesión'),
+      h('ol', { class: 'lista-pasos' }, propios.map(p =>
+        h('li', {}, `${estado.prog.ejercicios[p.id].nombre} · ${p.series} × ${p.reps}${p.unidad === 'reps' ? '' : ' ' + p.unidad}`)))));
 }
 
 function perfilRapido(estado) {

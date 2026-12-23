@@ -60,9 +60,10 @@ python herramientas/generar_recursos.py
 4. Úsalo en una sesión con su `id`.
 
 Si no hay una foto adecuada, usa `"dibujo": "mi_dibujo"` y define las dos posturas en
-`DIBUJOS` dentro de `herramientas/generar_recursos.py`. La app lo marca como "Ilustración referencial".
+`DIBUJOS` dentro de `herramientas/generar_recursos.py`; `herramientas/render3d.py` las convierte en un atleta 3D
+(requiere `pip install numpy`; tarda unos minutos). La app lo marca como "Ilustración referencial".
 
-Si reemplazas una imagen conservando su nombre, cambia `arquero-gym-v1` por `v2` en `sw.js`.
+Si reemplazas una imagen conservando su nombre, sube el número de `arquero-gym-v3` en `sw.js`.
 
 Si la app muestra "No se pudo abrir la app", casi siempre es una coma o comilla que falta en el JSON.
 

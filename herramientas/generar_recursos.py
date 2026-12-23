@@ -1,12 +1,12 @@
 """Genera los recursos de la app a partir de data/programa.json.
 
 - Descarga de free-exercise-db las fotos de cada ejercicio con "foto".
-- Dibuja las ilustraciones SVG de cada ejercicio con "dibujo".
+- Renderiza en 3D las ilustraciones de cada ejercicio con "dibujo".
 - Crea los íconos de la app.
 
 Uso (desde la carpeta del proyecto):
     python herramientas/generar_recursos.py
-Requiere Pillow (pip install pillow).
+Requiere Pillow y numpy (pip install pillow numpy).
 """
 import io
 import json
@@ -15,6 +15,9 @@ import urllib.request
 from pathlib import Path
 
 from PIL import Image, ImageDraw
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import render3d  # noqa: E402
 
 RAIZ = Path(__file__).resolve().parent.parent
 BASE = "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/"
@@ -164,83 +167,11 @@ DIBUJOS = {
     ],
 }
 
-FONDO, TINTA, ATRAS, OBJETO = "#eef2f0", "#14332a", "#5f8f7f", "#c2621c"
-
-
-def partes(p):
-    """Lista de primitivas en orden de dibujo."""
-    out = [("l", [(8, 141), (192, 141)], "#9aa8a3", 2)]
-    for e in p["extra"]:
-        if e[0] == "caja":
-            out.append(("r", e[1:], OBJETO))
-        elif e[0] == "linea":
-            out.append(("l", [(e[1], e[2]), (e[3], e[4])], OBJETO, 4))
-    out.append(("l", [p["cue"], *p["b2"]], ATRAS, 7))
-    out.append(("l", [p["cad"], *p["p2"]], ATRAS, 8))
-    out.append(("l", [p["cue"], p["cad"]], TINTA, 11))
-    out.append(("l", [p["cad"], *p["p1"]], TINTA, 9))
-    out.append(("l", [p["cue"], *p["b1"]], TINTA, 7))
-    out.append(("c", p["cab"], 11, TINTA))
-    for e in p["extra"]:
-        if e[0] == "peso":
-            out.append(("c", (e[1], e[2]), e[3], OBJETO))
-    return out
-
-
-def a_svg(p):
-    s = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 150" width="600" height="450">',
-         f'<rect width="200" height="150" fill="{FONDO}"/>']
-    for q in partes(p):
-        if q[0] == "l":
-            pts = " ".join(f"{x:g},{y:g}" for x, y in q[1])
-            s.append(f'<polyline points="{pts}" fill="none" stroke="{q[2]}" stroke-width="{q[3]}" stroke-linecap="round" stroke-linejoin="round"/>')
-        elif q[0] == "c":
-            s.append(f'<circle cx="{q[1][0]:g}" cy="{q[1][1]:g}" r="{q[2]}" fill="{q[3]}"/>')
-        else:
-            x, y, w, h = q[1]
-            s.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="3" fill="{q[2]}"/>')
-    s.append("</svg>")
-    return "".join(s)
-
-
-def a_png(p, k=2):
-    im = Image.new("RGB", (200 * k, 150 * k), FONDO)
-    d = ImageDraw.Draw(im)
-    for q in partes(p):
-        if q[0] == "l":
-            pts = [(x * k, y * k) for x, y in q[1]]
-            d.line(pts, fill=q[2], width=q[3] * k, joint="curve")
-            r = q[3] * k / 2
-            for x, y in (pts[0], pts[-1]):
-                d.ellipse((x - r, y - r, x + r, y + r), fill=q[2])
-        elif q[0] == "c":
-            (x, y), r = q[1], q[2]
-            d.ellipse(((x - r) * k, (y - r) * k, (x + r) * k, (y + r) * k), fill=q[3])
-        else:
-            x, y, w, h = q[1]
-            d.rectangle((x * k, y * k, (x + w) * k, (y + h) * k), fill=q[2])
-    return im
-
-
-def dibujos(ejercicios, vista=None):
-    destino = RAIZ / "img" / "dibujos"
-    destino.mkdir(parents=True, exist_ok=True)
+def dibujos(ejercicios):
     usados = [e["dibujo"] for e in ejercicios.values() if "dibujo" in e]
-    for nombre in usados:
-        if nombre not in DIBUJOS:
-            print(f"  AVISO: no hay dibujo definido para '{nombre}'")
-            continue
-        for n, p in enumerate(DIBUJOS[nombre]):
-            (destino / f"{nombre}_{n}.svg").write_text(a_svg(p), encoding="utf-8")
-    if vista:  # hoja de revisión en PNG
-        hoja = Image.new("RGB", (4 * 620, ((len(usados) + 3) // 4) * 170), "white")
-        d = ImageDraw.Draw(hoja)
-        for i, nombre in enumerate(usados):
-            x, y = (i % 4) * 620, (i // 4) * 170
-            d.text((x + 4, y + 2), nombre, fill="black")
-            for n, p in enumerate(DIBUJOS[nombre]):
-                hoja.paste(a_png(p, k=1).resize((200, 150)), (x + 4 + n * 204, y + 16))
-        hoja.crop((0, 0, hoja.width, hoja.height)).save(vista)
+    for nombre in [n for n in usados if n not in DIBUJOS]:
+        print(f"  AVISO: no hay dibujo definido para '{nombre}'")
+    render3d.generar(DIBUJOS, [n for n in usados if n in DIBUJOS], RAIZ / "img" / "dibujos")
 
 
 def iconos():
@@ -249,7 +180,7 @@ def iconos():
 
     def icono(t, margen):
         k = t * 4
-        im = Image.new("RGB", (k, k), "#0d5c46")
+        im = Image.new("RGB", (k, k), "#0a0e17")
         d = ImageDraw.Draw(im)
         u = k * (1 - 2 * margen) / 100
         o = k * margen
@@ -265,10 +196,10 @@ def iconos():
                 d.ellipse((x - r, y - r, x + r, y + r), fill=color)
 
         trazo([(10, 88), (10, 14), (90, 14), (90, 88)], "#ffffff", 4)      # arco
-        trazo([(36, 80), (44, 66), (52, 56), (62, 40), (72, 30)], "#ffd23f", 8)  # arquero volando
-        trazo([(52, 56), (60, 64), (56, 80)], "#ffd23f", 7)
+        trazo([(36, 80), (44, 66), (52, 56), (62, 40), (72, 30)], "#c6ff3d", 8)  # arquero volando
+        trazo([(52, 56), (60, 64), (56, 80)], "#c6ff3d", 7)
         x, y = pt(55, 36)
-        d.ellipse((x - 7 * u, y - 7 * u, x + 7 * u, y + 7 * u), fill="#ffd23f")
+        d.ellipse((x - 7 * u, y - 7 * u, x + 7 * u, y + 7 * u), fill="#c6ff3d")
         x, y = pt(78, 25)
         d.ellipse((x - 7 * u, y - 7 * u, x + 7 * u, y + 7 * u), fill="#ffffff")  # balón
         return im.resize((t, t), Image.LANCZOS)
@@ -282,6 +213,6 @@ def iconos():
 if __name__ == "__main__":
     ej = json.loads((RAIZ / "data" / "programa.json").read_text(encoding="utf-8"))["ejercicios"]
     fotos(ej)
-    dibujos(ej, vista=sys.argv[1] if len(sys.argv) > 1 else None)
+    dibujos(ej)
     iconos()
     print("Recursos generados.")

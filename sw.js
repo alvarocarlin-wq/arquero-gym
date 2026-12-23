@@ -1,5 +1,5 @@
 // Service worker: deja toda la app (incluidas las imágenes) disponible sin conexión.
-const CACHE = 'arquero-gym-v2';
+const CACHE = 'arquero-gym-v3';
 const BASE = [
   './', 'index.html', 'manifest.webmanifest', 'css/styles.css',
   'js/app.js', 'js/db.js', 'js/plan.js', 'js/ui.js', 'js/reporte.js',
@@ -11,14 +11,14 @@ const BASE = [
 
 function imagenes(programa) {
   return Object.values(programa.ejercicios).flatMap(e => [0, 1].map(n =>
-    e.foto ? `img/ejercicios/${e.foto}_${n}.jpg` : `img/dibujos/${e.dibujo}_${n}.svg`));
+    e.foto ? `img/ejercicios/${e.foto}_${n}.jpg` : `img/dibujos/${e.dibujo}_${n}.jpg`));
 }
 
 // Guarda las imágenes que falten; una que no exista no impide instalar el resto.
 async function guardarImagenes(cache, programa) {
   await Promise.all(imagenes(programa).map(async url => {
     if (await cache.match(url)) return;
-    try { await cache.add(url); } catch (e) { console.warn('Sin imagen', url); }
+    try { await cache.add(new Request(url, { cache: 'reload' })); } catch (e) { console.warn('Sin imagen', url); }
   }));
 }
 

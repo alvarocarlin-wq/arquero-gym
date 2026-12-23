@@ -11,7 +11,7 @@ const VISTAS = { hoy: hoyVista, programa: programaVista, ejercicios: ejerciciosV
 
 export const ajustesIniciales = () => ({
   fechaInicio: lunesDe(hoy()), diasGym: [0, 2, 4], partido: null, sonido: true,
-  tema: matchMedia('(prefers-color-scheme: dark)').matches ? 'oscuro' : 'claro',
+  tema: 'oscuro',
   perfil: { nombre: '', edad: null, nivel: 'principiante', lesiones: [] }
 });
 
@@ -32,7 +32,10 @@ const estado = {
   guardarAjustes() { return db.guardar('kv', { k: 'ajustes', v: this.ajustes }); },
   guardarActiva() { return db.guardar('kv', { k: 'activa', v: this.activa }); },
   async guardarSemana(cfg) { this.semanas[cfg.lunes] = cfg; await db.guardar('semanas', cfg); },
-  aplicarTema() { document.documentElement.dataset.tema = this.ajustes.tema; },
+  aplicarTema() {
+    document.documentElement.dataset.tema = this.ajustes.tema;
+    document.querySelector('meta[name=theme-color]').content = this.ajustes.tema === 'oscuro' ? '#080b12' : '#eef1f8';
+  },
   pintar
 };
 
@@ -40,7 +43,7 @@ function pintar() {
   const nombre = location.hash.slice(1) in VISTAS ? location.hash.slice(1) : 'hoy';
   for (const a of document.querySelectorAll('#nav a')) a.classList.toggle('actual', a.hash === '#' + nombre);
   pantallaEncendida(!!estado.activa);
-  document.getElementById('vista').replaceChildren(...[VISTAS[nombre](estado)].flat());
+  document.getElementById('vista').replaceChildren(...[VISTAS[nombre](estado)].flat().filter(Boolean));
 }
 
 async function iniciar() {

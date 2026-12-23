@@ -13,7 +13,7 @@ export function h(tag, attrs = {}, ...hijos) {
   return el;
 }
 
-export const rutas = ej => [0, 1].map(n => ej.foto ? `img/ejercicios/${ej.foto}_${n}.jpg` : `img/dibujos/${ej.dibujo}_${n}.svg`);
+export const rutas = ej => [0, 1].map(n => ej.foto ? `img/ejercicios/${ej.foto}_${n}.jpg` : `img/dibujos/${ej.dibujo}_${n}.jpg`);
 
 export function animacion(ej) {
   const imgs = rutas(ej).map((src, i) => h('img', {
