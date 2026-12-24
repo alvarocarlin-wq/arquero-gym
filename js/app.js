@@ -6,9 +6,10 @@ import { ejerciciosVista } from './vistas/ejercicios.js';
 import { progresoVista } from './vistas/progreso.js';
 import { ajustesVista } from './vistas/ajustes.js';
 import { comidaVista } from './vistas/comida.js';
+import { diarioVista } from './vistas/diario.js';
 import { h, pantallaEncendida } from './ui.js';
 
-const VISTAS = { hoy: hoyVista, programa: programaVista, ejercicios: ejerciciosVista, progreso: progresoVista, comida: comidaVista, ajustes: ajustesVista };
+const VISTAS = { hoy: hoyVista, programa: programaVista, ejercicios: ejerciciosVista, progreso: progresoVista, comida: comidaVista, ajustes: ajustesVista, diario: diarioVista };
 
 export const ajustesIniciales = () => ({
   fechaInicio: lunesDe(hoy()), diasGym: [0, 2, 4], partido: null, sonido: true, minutos: 60, lugar: 'gym',
@@ -17,7 +18,7 @@ export const ajustesIniciales = () => ({
 });
 
 const estado = {
-  prog: null, nutricion: null, comida: {}, comidaPerfil: null, ajustes: null, semanas: {}, sesiones: [], saltos: [], activa: null,
+  prog: null, nutricion: null, comida: {}, comidaPerfil: null, diario: {}, ajustes: null, semanas: {}, sesiones: [], saltos: [], activa: null,
 
   async cargar() {
     const kv = Object.fromEntries((await db.todos('kv')).map(r => [r.k, r.v]));
@@ -27,6 +28,7 @@ const estado = {
     this.activa = kv.activa || null;
     this.comida = Object.fromEntries(Object.entries(kv).filter(([k]) => k.startsWith('comida-')));
     this.comidaPerfil = kv['perfil-comida'] || null;
+    this.diario = Object.fromEntries(Object.entries(kv).filter(([k]) => k.startsWith('diario-')));
     this.semanas = Object.fromEntries((await db.todos('semanas')).map(s => [s.lunes, s]));
     this.sesiones = await db.todos('sesiones');
     this.saltos = (await db.todos('saltos')).sort((a, b) => a.fecha.localeCompare(b.fecha));
@@ -45,11 +47,15 @@ const estado = {
 function pintar() {
   const nombre = location.hash.slice(1) in VISTAS ? location.hash.slice(1) : 'hoy';
   for (const a of document.querySelectorAll('#nav a')) {
-    a.classList.toggle('actual', a.hash === '#' + nombre);
-    a.toggleAttribute('aria-current', a.hash === '#' + nombre);
+    const actual = a.hash === '#' + (nombre === 'diario' ? 'hoy' : nombre);
+    a.classList.toggle('actual', actual);
+    a.toggleAttribute('aria-current', actual);
   }
   pantallaEncendida(!!estado.activa);
-  document.getElementById('vista').replaceChildren(...[VISTAS[nombre](estado)].flat().filter(Boolean));
+  const partes = [VISTAS[nombre](estado)].flat();
+  // Acceso al diario desde la pantalla de inicio (no durante una sesión).
+  if (nombre === 'hoy' && !estado.activa) partes.push(h('a', { class: 'boton sec', href: '#diario' }, '✎ Mi diario'));
+  document.getElementById('vista').replaceChildren(...partes.filter(Boolean));
 }
 
 async function iniciar() {
