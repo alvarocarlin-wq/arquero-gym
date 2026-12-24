@@ -94,7 +94,8 @@
   "fruta": "Frutas",
   "proteina": "Proteínas",
   "carbo": "Carbohidratos",
-  "extra": "Otros"
+  "extra": "Otros",
+  "gusto": "Gustos"
  },
  "alergias": {
   "lacteos": "Lácteos",
@@ -108,89 +109,157 @@
    "id": "tomate",
    "nombre": "Tomate",
    "grupo": "verdura",
-   "crudo": true
+   "crudo": true,
+   "porcion": "1 puño",
+   "kcal": 25,
+   "prot": 1,
+   "carb": 5
   },
   {
    "id": "lechuga",
    "nombre": "Lechuga",
    "grupo": "verdura",
-   "crudo": true
+   "crudo": true,
+   "porcion": "2 puños",
+   "kcal": 10,
+   "prot": 1,
+   "carb": 2
   },
   {
    "id": "pepino",
    "nombre": "Pepino",
    "grupo": "verdura",
-   "crudo": true
+   "crudo": true,
+   "porcion": "1 puño",
+   "kcal": 15,
+   "prot": 1,
+   "carb": 3
   },
   {
    "id": "zanahoria",
    "nombre": "Zanahoria",
-   "grupo": "verdura"
+   "grupo": "verdura",
+   "porcion": "1 puño",
+   "kcal": 35,
+   "prot": 1,
+   "carb": 8
   },
   {
    "id": "poroto_verde",
    "nombre": "Porotos verdes",
-   "grupo": "verdura"
+   "grupo": "verdura",
+   "porcion": "1 puño",
+   "kcal": 35,
+   "prot": 2,
+   "carb": 7
   },
   {
    "id": "zapallo_it",
    "nombre": "Zapallo italiano",
-   "grupo": "verdura"
+   "grupo": "verdura",
+   "porcion": "1 puño",
+   "kcal": 20,
+   "prot": 1,
+   "carb": 4
   },
   {
    "id": "choclo",
    "nombre": "Choclo",
-   "grupo": "verdura"
+   "grupo": "verdura",
+   "porcion": "1 unidad",
+   "kcal": 130,
+   "prot": 5,
+   "carb": 27
   },
   {
    "id": "brocoli",
    "nombre": "Brócoli",
-   "grupo": "verdura"
+   "grupo": "verdura",
+   "porcion": "1 puño",
+   "kcal": 35,
+   "prot": 3,
+   "carb": 7
   },
   {
    "id": "platano",
    "nombre": "Plátano",
-   "grupo": "fruta"
+   "grupo": "fruta",
+   "porcion": "1 unidad",
+   "kcal": 105,
+   "prot": 1,
+   "carb": 27
   },
   {
    "id": "sandia",
    "nombre": "Sandía",
-   "grupo": "fruta"
+   "grupo": "fruta",
+   "porcion": "2 tajadas",
+   "kcal": 90,
+   "prot": 2,
+   "carb": 23
   },
   {
    "id": "melon",
    "nombre": "Melón",
-   "grupo": "fruta"
+   "grupo": "fruta",
+   "porcion": "1 tajada",
+   "kcal": 60,
+   "prot": 1,
+   "carb": 15
   },
   {
    "id": "durazno",
    "nombre": "Durazno",
-   "grupo": "fruta"
+   "grupo": "fruta",
+   "porcion": "1 unidad",
+   "kcal": 60,
+   "prot": 1,
+   "carb": 15
   },
   {
    "id": "damasco",
    "nombre": "Damasco",
-   "grupo": "fruta"
+   "grupo": "fruta",
+   "porcion": "3 unidades",
+   "kcal": 50,
+   "prot": 1,
+   "carb": 12
   },
   {
    "id": "frutilla",
    "nombre": "Frutillas",
-   "grupo": "fruta"
+   "grupo": "fruta",
+   "porcion": "1 taza",
+   "kcal": 50,
+   "prot": 1,
+   "carb": 12
   },
   {
    "id": "manzana",
    "nombre": "Manzana",
-   "grupo": "fruta"
+   "grupo": "fruta",
+   "porcion": "1 unidad",
+   "kcal": 80,
+   "prot": 0,
+   "carb": 21
   },
   {
    "id": "naranja",
    "nombre": "Naranja",
-   "grupo": "fruta"
+   "grupo": "fruta",
+   "porcion": "1 unidad",
+   "kcal": 65,
+   "prot": 1,
+   "carb": 16
   },
   {
    "id": "pollo",
    "nombre": "Pollo",
-   "grupo": "proteina"
+   "grupo": "proteina",
+   "porcion": "1 palma",
+   "kcal": 200,
+   "prot": 37,
+   "carb": 0
   },
   {
    "id": "huevo",
@@ -198,7 +267,11 @@
    "grupo": "proteina",
    "alergia": [
     "huevo"
-   ]
+   ],
+   "porcion": "1 unidad",
+   "kcal": 75,
+   "prot": 6,
+   "carb": 1
   },
   {
    "id": "atun",
@@ -206,7 +279,11 @@
    "grupo": "proteina",
    "alergia": [
     "pescado"
-   ]
+   ],
+   "porcion": "1 lata",
+   "kcal": 120,
+   "prot": 26,
+   "carb": 0
   },
   {
    "id": "pescado",
@@ -214,27 +291,47 @@
    "grupo": "proteina",
    "alergia": [
     "pescado"
-   ]
+   ],
+   "porcion": "1 palma",
+   "kcal": 180,
+   "prot": 32,
+   "carb": 0
   },
   {
    "id": "carne",
    "nombre": "Carne magra",
-   "grupo": "proteina"
+   "grupo": "proteina",
+   "porcion": "1 palma",
+   "kcal": 220,
+   "prot": 32,
+   "carb": 0
   },
   {
    "id": "pavo",
    "nombre": "Pavo",
-   "grupo": "proteina"
+   "grupo": "proteina",
+   "porcion": "1 palma",
+   "kcal": 150,
+   "prot": 30,
+   "carb": 0
   },
   {
    "id": "lentejas",
    "nombre": "Lentejas",
-   "grupo": "proteina"
+   "grupo": "proteina",
+   "porcion": "1 taza",
+   "kcal": 230,
+   "prot": 18,
+   "carb": 40
   },
   {
    "id": "porotos",
    "nombre": "Porotos",
-   "grupo": "proteina"
+   "grupo": "proteina",
+   "porcion": "1 taza",
+   "kcal": 240,
+   "prot": 15,
+   "carb": 44
   },
   {
    "id": "yogur",
@@ -242,7 +339,11 @@
    "grupo": "proteina",
    "alergia": [
     "lacteos"
-   ]
+   ],
+   "porcion": "1 pote",
+   "kcal": 110,
+   "prot": 6,
+   "carb": 16
   },
   {
    "id": "leche",
@@ -250,7 +351,11 @@
    "grupo": "proteina",
    "alergia": [
     "lacteos"
-   ]
+   ],
+   "porcion": "1 taza",
+   "kcal": 100,
+   "prot": 7,
+   "carb": 10
   },
   {
    "id": "quesillo",
@@ -258,12 +363,20 @@
    "grupo": "proteina",
    "alergia": [
     "lacteos"
-   ]
+   ],
+   "porcion": "2 láminas",
+   "kcal": 80,
+   "prot": 8,
+   "carb": 3
   },
   {
    "id": "arroz",
    "nombre": "Arroz",
-   "grupo": "carbo"
+   "grupo": "carbo",
+   "porcion": "1 puño cocido",
+   "kcal": 195,
+   "prot": 4,
+   "carb": 43
   },
   {
    "id": "pasta",
@@ -271,12 +384,20 @@
    "grupo": "carbo",
    "alergia": [
     "gluten"
-   ]
+   ],
+   "porcion": "1 puño cocida",
+   "kcal": 220,
+   "prot": 8,
+   "carb": 43
   },
   {
    "id": "papa",
    "nombre": "Papas",
-   "grupo": "carbo"
+   "grupo": "carbo",
+   "porcion": "2 medianas",
+   "kcal": 170,
+   "prot": 4,
+   "carb": 39
   },
   {
    "id": "pan",
@@ -284,7 +405,11 @@
    "grupo": "carbo",
    "alergia": [
     "gluten"
-   ]
+   ],
+   "porcion": "½ marraqueta",
+   "kcal": 135,
+   "prot": 4,
+   "carb": 28
   },
   {
    "id": "avena",
@@ -292,17 +417,29 @@
    "grupo": "carbo",
    "alergia": [
     "gluten"
-   ]
+   ],
+   "porcion": "½ taza",
+   "kcal": 150,
+   "prot": 5,
+   "carb": 27
   },
   {
    "id": "quinoa",
    "nombre": "Quinoa",
-   "grupo": "carbo"
+   "grupo": "carbo",
+   "porcion": "1 puño cocida",
+   "kcal": 180,
+   "prot": 6,
+   "carb": 32
   },
   {
    "id": "palta",
    "nombre": "Palta",
-   "grupo": "extra"
+   "grupo": "extra",
+   "porcion": "¼ unidad",
+   "kcal": 120,
+   "prot": 1,
+   "carb": 6
   },
   {
    "id": "nueces",
@@ -310,22 +447,163 @@
    "grupo": "extra",
    "alergia": [
     "frutos"
-   ]
+   ],
+   "porcion": "1 puñado",
+   "kcal": 190,
+   "prot": 5,
+   "carb": 4
   },
   {
    "id": "mermelada",
    "nombre": "Mermelada",
-   "grupo": "extra"
+   "grupo": "extra",
+   "porcion": "1 cucharada",
+   "kcal": 55,
+   "prot": 0,
+   "carb": 14
   },
   {
    "id": "miel",
    "nombre": "Miel",
-   "grupo": "extra"
+   "grupo": "extra",
+   "porcion": "1 cucharada",
+   "kcal": 65,
+   "prot": 0,
+   "carb": 17
   },
   {
    "id": "salsa",
    "nombre": "Salsa de tomate",
-   "grupo": "extra"
+   "grupo": "extra",
+   "porcion": "½ taza",
+   "kcal": 40,
+   "prot": 2,
+   "carb": 8
+  },
+  {
+   "id": "aceite",
+   "nombre": "Aceite",
+   "grupo": "extra",
+   "porcion": "1 cucharada",
+   "kcal": 120,
+   "prot": 0,
+   "carb": 0
+  },
+  {
+   "id": "empanada",
+   "nombre": "Empanada de pino",
+   "grupo": "gusto",
+   "alergia": [
+    "gluten",
+    "huevo"
+   ],
+   "porcion": "1 unidad",
+   "kcal": 480,
+   "prot": 18,
+   "carb": 45
+  },
+  {
+   "id": "completo",
+   "nombre": "Completo italiano",
+   "grupo": "gusto",
+   "alergia": [
+    "gluten"
+   ],
+   "porcion": "1 unidad",
+   "kcal": 550,
+   "prot": 16,
+   "carb": 50
+  },
+  {
+   "id": "pizza",
+   "nombre": "Pizza",
+   "grupo": "gusto",
+   "alergia": [
+    "gluten",
+    "lacteos"
+   ],
+   "porcion": "2 trozos",
+   "kcal": 560,
+   "prot": 24,
+   "carb": 66
+  },
+  {
+   "id": "hamburguesa",
+   "nombre": "Hamburguesa",
+   "grupo": "gusto",
+   "alergia": [
+    "gluten"
+   ],
+   "porcion": "1 unidad",
+   "kcal": 550,
+   "prot": 28,
+   "carb": 42
+  },
+  {
+   "id": "fritas",
+   "nombre": "Papas fritas",
+   "grupo": "gusto",
+   "porcion": "1 porción",
+   "kcal": 370,
+   "prot": 4,
+   "carb": 48
+  },
+  {
+   "id": "galletas",
+   "nombre": "Galletas",
+   "grupo": "gusto",
+   "alergia": [
+    "gluten"
+   ],
+   "porcion": "4 unidades",
+   "kcal": 200,
+   "prot": 2,
+   "carb": 28
+  },
+  {
+   "id": "chocolate",
+   "nombre": "Chocolate",
+   "grupo": "gusto",
+   "alergia": [
+    "lacteos"
+   ],
+   "porcion": "30 g",
+   "kcal": 160,
+   "prot": 2,
+   "carb": 17
+  },
+  {
+   "id": "helado",
+   "nombre": "Helado",
+   "grupo": "gusto",
+   "alergia": [
+    "lacteos"
+   ],
+   "porcion": "1 porción",
+   "kcal": 210,
+   "prot": 4,
+   "carb": 25
+  },
+  {
+   "id": "azucarada",
+   "nombre": "Bebida con azúcar",
+   "grupo": "gusto",
+   "porcion": "1 lata",
+   "kcal": 140,
+   "prot": 0,
+   "carb": 35
+  },
+  {
+   "id": "cerveza",
+   "nombre": "Cerveza",
+   "grupo": "gusto",
+   "alergia": [
+    "gluten"
+   ],
+   "porcion": "1 lata",
+   "kcal": 150,
+   "prot": 1,
+   "carb": 13
   }
  ],
  "platos": [
@@ -791,56 +1069,72 @@
    "id": "cortado",
    "nombre": "Café cortado",
    "ml": 150,
-   "cafeina": 80
+   "cafeina": 80,
+   "kcal": 40
   },
   {
    "id": "cafe",
    "nombre": "Café (taza)",
    "ml": 200,
-   "cafeina": 100
+   "cafeina": 100,
+   "kcal": 5
   },
   {
    "id": "mate",
    "nombre": "Mate (½ litro)",
    "ml": 500,
-   "cafeina": 150
+   "cafeina": 150,
+   "kcal": 0
   },
   {
    "id": "te",
    "nombre": "Té",
    "ml": 250,
-   "cafeina": 40
+   "cafeina": 40,
+   "kcal": 0
   },
   {
    "id": "cola_zero",
    "nombre": "Coca-Cola Zero (lata)",
    "ml": 350,
-   "cafeina": 34
+   "cafeina": 34,
+   "kcal": 0
   },
   {
    "id": "leche",
    "nombre": "Leche",
    "ml": 200,
-   "cafeina": 0
+   "cafeina": 0,
+   "kcal": 100
   },
   {
    "id": "jugo",
    "nombre": "Jugo",
    "ml": 200,
-   "cafeina": 0
+   "cafeina": 0,
+   "kcal": 90
   },
   {
    "id": "isotonica",
    "nombre": "Bebida isotónica",
    "ml": 500,
-   "cafeina": 0
+   "cafeina": 0,
+   "kcal": 120
   },
   {
    "id": "energetica",
    "nombre": "Energética (lata)",
    "ml": 250,
    "cafeina": 80,
-   "adulto": true
+   "adulto": true,
+   "kcal": 110
   }
- ]
+ ],
+ "actividad": {
+  "descanso": 1.4,
+  "gimnasio": 1.6,
+  "cancha": 1.75,
+  "vispera": 1.6,
+  "partido": 1.9
+ }
 }

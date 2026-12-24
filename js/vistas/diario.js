@@ -31,9 +31,12 @@ export function resumenParaIA(estado, dias = 7) {
     const m = estado.comida['comida-' + f];
     const tomado = m ? [m.agua && `agua ${m.agua} vasos`, ...bebidas.map(b => m.bebidas?.[b.id] && `${b.nombre} x${m.bebidas[b.id]}`)].filter(Boolean) : [];
     const libres = m?.libres?.length || 0;
-    if (!texto && !tomado.length && !libres) continue;
+    const alimentos = [...n.alimentos, ...(perfil.propios || [])];
+    const comido = Object.values(m?.comido || {}).flatMap(c => Object.entries(c)).map(([id, v]) => `${alimentos.find(a => a.id === id)?.nombre || id} x${v}`);
+    if (!texto && !tomado.length && !libres && !comido.length) continue;
     lineas.push(`${P.DIAS[P.diaSemana(f)]} ${P.corta(f)} (${n.dias[tipoDe(estado, f)].nombre.toLowerCase()}):`);
     if (texto) lineas.push(`  ${texto.replace(/\n+/g, '\n  ')}`);
+    if (comido.length) lineas.push(`  Comí: ${comido.join(', ')}`);
     if (tomado.length) lineas.push(`  Tomé: ${tomado.join(', ')}`);
     if (libres) lineas.push(`  Comidas libres: ${libres}`);
   }

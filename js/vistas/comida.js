@@ -15,14 +15,14 @@ export function tipoDe(estado, f) {
   return d.gym || d.sesion || d.hechas.length ? 'gimnasio' : 'descanso';
 }
 
-const PERFIL = { peso: null, estatura: null, alergias: [], fuera: [], propios: [], ayuno: 'no', cuidado: false, creatina: false, pesos: [], bebidas: [] };
+const PERFIL = { peso: null, estatura: null, alergias: [], fuera: [], propios: [], ayuno: 'no', cuidado: false, creatina: false, pesos: [], bebidas: [], sexo: '' };
 const perfilDe = estado => ({ ...PERFIL, ...estado.comidaPerfil });
 const guardarPerfil = async (estado, p) => {
   estado.comidaPerfil = p;
   await db.guardar('kv', { k: 'perfil-comida', v: p });
   estado.pintar();
 };
-const marcaDe = (estado, f) => ({ agua: 0, hechos: [], cambios: {}, libres: [], bebidas: {}, ...estado.comida['comida-' + f] });
+const marcaDe = (estado, f) => ({ agua: 0, hechos: [], cambios: {}, libres: [], bebidas: {}, comido: {}, ...estado.comida['comida-' + f] });
 const guardarMarca = async (estado, f, m) => {
   estado.comida['comida-' + f] = m;
   await db.guardar('kv', { k: 'comida-' + f, v: m });
@@ -113,12 +113,13 @@ function vistaHoy(estado) {
 
   return [
     selector,
+    tarjetaEnergia(estado, tipo, adulto),
     tarjetaAyuno(estado, tipo, adulto),
-    h('section', { class: 'tarjeta' }, h('h2', {}, 'Menú'), menu.map(m => {
+    h('section', { class: 'tarjeta' }, h('h2', {}, 'Mis comidas'), menu.map(m => {
       const libre = marca.libres.includes(m.comida);
       return h('div', { class: 'plato' },
         h('p', { class: 'etiqueta' }, COMIDAS[m.comida]),
-        h('p', { class: 'plato-texto' }, libre ? 'Comida libre: disfrútala' : m.texto),
+        h('p', { class: 'plato-texto' }, libre ? 'Comida libre: disfrútala' : `Sugerencia: ${m.texto}`),
         h('div', { class: 'fila' },
           !libre && m.lista.length > 1 && h('button', { class: 'sec', type: 'button', 'aria-label': `Cambiar ${COMIDAS[m.comida].toLowerCase()}`, onclick: () => {
             const i = m.lista.findIndex(x => x.id === m.id);
@@ -129,7 +130,8 @@ function vistaHoy(estado) {
             marca.libres = libre ? marca.libres.filter(x => x !== m.comida) : [...marca.libres, m.comida];
             if (!libre) avisarLibre(estado, hoy, tipo);
             guardarMarca(estado, hoy, marca);
-          } }, 'Comida libre')));
+          } }, 'Comida libre')),
+        loComido(estado, m));
     }),
     h('p', { class: 'nota' }, `Comidas libres esta semana: ${libresSemana(estado, hoy)}. Lo recomendable son 1 o 2, sin compensar después.`)),
     h('section', { class: 'tarjeta' }, h('h2', {}, 'Cuánto servir'),
@@ -147,6 +149,74 @@ function vistaHoy(estado) {
     h('section', { class: 'tarjeta' }, h('h2', {}, 'El plato del arquero'),
       n.plato.map(x => [h('h3', {}, x.titulo), h('p', {}, x.texto)]))
   ];
+}
+
+// ---------- lo que se comió y sus calorías
+const alimentosTodos = (estado) => [...estado.nutricion.alimentos, ...perfilDe(estado).propios];
+const conEnergia = estado => estado.ajustes.perfil.edad >= 18 && !perfilDe(estado).cuidado;
+
+function loComido(estado, m) {
+  const hoy = P.hoy(), marca = marcaDe(estado, hoy), c = m.comida;
+  const lista = alimentosTodos(estado), comido = marca.comido[c] || {};
+  const poner = (id, v) => {
+    const nuevo = { ...comido, [id]: v };
+    if (v <= 0) delete nuevo[id];
+    marca.comido = { ...marca.comido, [c]: nuevo };
+    guardarMarca(estado, hoy, marca);
+  };
+  const puestos = Object.entries(comido).map(([id, v]) => [lista.find(a => a.id === id), v]).filter(([a]) => a);
+  const kcal = puestos.reduce((t, [a, v]) => t + (a.kcal || 0) * v, 0);
+  const elegir = h('select', { 'aria-label': `Agregar alimento a ${COMIDAS[c].toLowerCase()}`, onchange: e => { const id = e.target.value; if (id) poner(id, (comido[id] || 0) + 1); } },
+    h('option', { value: '' }, '+ Agregar lo que comí…'),
+    Object.entries(estado.nutricion.grupos).map(([g, titulo]) => h('optgroup', { label: titulo },
+      lista.filter(a => a.grupo === g).map(a => h('option', { value: a.id }, a.porcion ? `${a.nombre} (${a.porcion})` : a.nombre)))));
+
+  return h('div', { class: 'comido' },
+    puestos.map(([a, v]) => h('div', { class: 'bebida' },
+      h('span', {}, a.nombre, h('small', {}, [a.porcion, conEnergia(estado) && (a.kcal ? `${a.kcal * v} kcal` : 'sin calorías')].filter(Boolean).map(x => ` · ${x}`).join(''))),
+      h('button', { class: 'sec', type: 'button', 'aria-label': `Quitar ${a.nombre}`, onclick: () => poner(a.id, v - 1) }, '−'),
+      h('b', {}, String(v)),
+      h('button', { class: 'sec', type: 'button', 'aria-label': `Sumar ${a.nombre}`, onclick: () => poner(a.id, v + 1) }, '+'))),
+    elegir,
+    !puestos.length && m.usados.length > 0 && h('button', { class: 'enlace', type: 'button', onclick: () => {
+      marca.comido = { ...marca.comido, [c]: Object.fromEntries(m.usados.map(id => [id, 1])) };
+      guardarMarca(estado, hoy, marca);
+    } }, 'Comí la sugerencia'),
+    puestos.length > 0 && conEnergia(estado) && h('p', { class: 'nota' }, `${COMIDAS[c]}: ${kcal} kcal aprox.`));
+}
+
+export function consumo(estado, f) {
+  const marca = marcaDe(estado, f), lista = alimentosTodos(estado);
+  const total = { kcal: 0, prot: 0, carb: 0 };
+  for (const comida of Object.values(marca.comido)) for (const [id, v] of Object.entries(comida)) {
+    const a = lista.find(x => x.id === id);
+    if (a) for (const k in total) total[k] += (a[k] || 0) * v;
+  }
+  for (const b of [...estado.nutricion.bebidas, ...perfilDe(estado).bebidas]) total.kcal += (b.kcal || 0) * (marca.bebidas[b.id] || 0);
+  return total;
+}
+
+// Mifflin-St Jeor por un factor según el día. Es una estimación para mantener el peso.
+function meta(estado, tipo) {
+  const p = perfilDe(estado), edad = estado.ajustes.perfil.edad;
+  if (!p.peso || !p.estatura || !p.sexo) return null;
+  const basal = 10 * p.peso + 6.25 * p.estatura - 5 * edad + (p.sexo === 'h' ? 5 : -161);
+  return Math.round(basal * estado.nutricion.actividad[tipo] / 50) * 50;
+}
+
+function tarjetaEnergia(estado, tipo, adulto) {
+  if (!adulto) return h('section', { class: 'tarjeta' }, h('p', {}, 'El conteo de calorías está disponible solo para mayores de 18 años. Antes de eso, que lo vea un nutricionista.'));
+  if (perfilDe(estado).cuidado) return null;
+  const perfil = perfilDe(estado), hay = consumo(estado, P.hoy()), tope = meta(estado, tipo);
+  const falta = tope - hay.kcal;
+  return h('section', { class: 'tarjeta' }, h('h2', {}, 'Energía de hoy'),
+    h('p', { class: 'vasos' }, `${num(hay.kcal)} kcal`),
+    tope ? [
+      h('progress', { max: tope, value: Math.min(hay.kcal, tope), 'aria-label': 'Calorías consumidas respecto del objetivo' }),
+      h('p', {}, h('strong', {}, falta > 0 ? `Te faltan unas ${num(falta)} kcal` : `Ya llegaste (${num(-falta)} kcal sobre lo estimado)`), ` de ${num(tope)} kcal.`),
+      h('p', {}, `Proteína: ${hay.prot} de ${Math.round(perfil.peso * 1.6)} g · Carbohidratos: ${hay.carb} de ${Math.round(perfil.peso * estado.nutricion.carbos[tipo][0])} a ${Math.round(perfil.peso * estado.nutricion.carbos[tipo][1])} g`)
+    ] : h('p', {}, 'Para saber cuánto te falta, anota sexo, peso y estatura en «Mis alimentos».'),
+    h('p', { class: 'nota' }, 'Cifras aproximadas (pueden variar 15 % o más) para mantener el peso, no para bajarlo. No cuenta lo que no anotes.'));
 }
 
 function tarjetaAyuno(estado, tipo, adulto) {
@@ -263,8 +333,11 @@ function vistaMios(estado) {
   const grupo = h('select', { id: 'nuevo-grupo', 'aria-label': 'Grupo del alimento' },
     Object.entries(n.grupos).filter(([g]) => g !== 'extra').map(([g, t]) => h('option', { value: g }, t)));
 
+  const kcal = h('input', { type: 'number', id: 'nuevo-kcal', min: 0, max: 1500, inputmode: 'numeric' });
   const peso = h('input', { type: 'number', id: 'peso', min: 30, max: 200, step: '0.1', inputmode: 'decimal', value: perfil.peso ?? '' });
   const estatura = h('input', { type: 'number', id: 'estatura', min: 120, max: 230, inputmode: 'numeric', value: perfil.estatura ?? '' });
+  const sexo = h('select', { id: 'sexo' }, h('option', { value: '' }, 'Sin indicar'), h('option', { value: 'h' }, 'Hombre'), h('option', { value: 'm' }, 'Mujer'));
+  sexo.value = perfil.sexo;
   const primero = perfil.pesos[0], ultimo = perfil.pesos[perfil.pesos.length - 1];
   const imc = adulto && perfil.peso && perfil.estatura ? perfil.peso / (perfil.estatura / 100) ** 2 : null;
 
@@ -274,10 +347,11 @@ function vistaMios(estado) {
         e.preventDefault();
         const kg = Number(peso.value) || null, cm = Number(estatura.value) || null;
         const pesos = kg ? [...perfil.pesos.filter(x => x.fecha !== P.hoy()), { fecha: P.hoy(), kg }] : perfil.pesos;
-        cambiar({ peso: kg, estatura: cm, pesos });
+        cambiar({ peso: kg, estatura: cm, sexo: sexo.value, pesos });
       } },
         h('label', { for: 'peso' }, 'Peso (kg)'), peso,
         h('label', { for: 'estatura' }, 'Estatura (cm)'), estatura,
+        h('label', { for: 'sexo' }, 'Sexo (para calcular calorías)'), sexo,
         h('button', { class: 'pri', type: 'submit' }, 'Guardar')),
       imc && h('p', {}, `IMC ${num(Math.round(imc * 10) / 10)}. No distingue músculo de grasa: en deportistas puede salir alto sin que sobre grasa.`),
       perfil.pesos.length > 1 && h('p', {}, `Desde el ${P.corta(primero.fecha)}: ${ultimo.kg > primero.kg ? '+' : ''}${num(Math.round((ultimo.kg - primero.kg) * 10) / 10)} kg.`),
@@ -298,8 +372,10 @@ function vistaMios(estado) {
         const t = nombre.value.trim();
         if (!t) return;
         if ([...n.alimentos, ...perfil.propios].some(a => a.nombre.toLowerCase() === t.toLowerCase())) return aviso('Ese alimento ya está en la lista');
-        cambiar({ propios: [...perfil.propios, { id: 'mio_' + Date.now().toString(36), nombre: t, grupo: grupo.value }] });
-      } }, h('label', { for: 'nuevo-alimento' }, 'Nombre'), nombre, grupo, h('button', { class: 'sec', type: 'submit' }, 'Agregar')),
+        cambiar({ propios: [...perfil.propios, { id: 'mio_' + Date.now().toString(36), nombre: t, grupo: grupo.value, kcal: Number(kcal.value) || 0 }] });
+      } }, h('label', { for: 'nuevo-alimento' }, 'Nombre'), nombre, grupo,
+        h('label', { for: 'nuevo-kcal' }, 'Calorías por porción, si las sabes'), kcal,
+        h('button', { class: 'sec', type: 'submit' }, 'Agregar')),
       perfil.propios.map(a => h('button', { class: 'enlace peligro', type: 'button', onclick: () => cambiar({ propios: perfil.propios.filter(x => x.id !== a.id) }) }, `Borrar ${a.nombre}`))),
     h('section', { class: 'tarjeta' }, h('h2', {}, 'Ayuno y creatina'),
       !adulto ? h('p', {}, 'Disponibles solo para mayores de 18 años. Antes de eso, consulta a un médico o nutricionista.') : [
