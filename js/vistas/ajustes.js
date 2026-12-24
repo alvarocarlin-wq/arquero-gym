@@ -89,6 +89,7 @@ export function ajustesVista(estado) {
         const opcion = document.querySelector('#arquero')?.selectedOptions[0];
         if (opcion) opcion.textContent = nombreArquero(estado);
       }) })),
+      campo('correo-propio', 'Mi correo (para mis reportes)', h('input', { id: 'correo-propio', type: 'email', value: p.correoPropio || '', onchange: e => cambiar(() => { p.correoPropio = e.target.value.trim(); }) })),
       campo('correo', 'Correo del entrenador (para reportes)', h('input', { id: 'correo', type: 'email', value: p.correo || '', onchange: e => cambiar(() => { p.correo = e.target.value.trim(); }) })),
       campo('edad', 'Edad', h('input', { id: 'edad', type: 'number', min: 8, max: 99, inputmode: 'numeric', value: p.edad ?? '',
         onchange: e => {

@@ -596,6 +596,7 @@
   {
    "id": "cerveza",
    "nombre": "Cerveza",
+   "oculto": true,
    "grupo": "gusto",
    "alergia": [
     "gluten"
@@ -1101,6 +1102,45 @@
    "cafeina": 80,
    "adulto": true,
    "kcal": 110
+  },
+  {
+   "id": "cerveza_lata",
+   "nombre": "Cerveza 350 ml (lata o botellín)",
+   "ml": 350,
+   "cafeina": 0,
+   "adulto": true,
+   "cerveza": true,
+   "alcohol": true,
+   "kcal": 150
+  },
+  {
+   "id": "cerveza_grande",
+   "nombre": "Cerveza 500 ml (schop o lata grande)",
+   "ml": 500,
+   "cafeina": 0,
+   "adulto": true,
+   "cerveza": true,
+   "alcohol": true,
+   "kcal": 215
+  },
+  {
+   "id": "cerveza_artesanal",
+   "nombre": "Cerveza artesanal o fuerte 500 ml",
+   "ml": 500,
+   "cafeina": 0,
+   "adulto": true,
+   "cerveza": true,
+   "alcohol": true,
+   "kcal": 270
+  },
+  {
+   "id": "cerveza_sin",
+   "nombre": "Cerveza sin alcohol 350 ml",
+   "ml": 350,
+   "cafeina": 0,
+   "adulto": true,
+   "cerveza": true,
+   "kcal": 90
   }
  ],
  "actividad": {

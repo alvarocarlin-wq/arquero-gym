@@ -47,7 +47,7 @@ export function progresoVista(estado) {
       cifra(racha(estado), 'Semanas seguidas'),
       cifra(num(estado.sesiones.reduce((n, s) => n + s.ejercicios.reduce((m, e) => m + e.hechas.length, 0), 0)), 'Series'),
       cifra(salto ? `${num(salto.valor ?? salto.cm)}` : '—', 'Salto (cm)')),
-    h('button', { class: 'pri', type: 'button', onclick: () => abrirReporte(estado) }, 'Enviar reporte al entrenador'),
+    h('button', { class: 'pri', type: 'button', onclick: () => abrirReporte(estado) }, 'Enviar reporte por correo'),
     antesYAhora(estado),
     logros(estado),
     seccionCancha(estado),

@@ -18,10 +18,10 @@
   <script type="module">
     import * as P from './js/plan.js';
     import * as C from './js/cancha.js';
-    import { textoReporte } from './js/reporte.js';
+    import { textoReporte, resumenParaIA, enlaceCorreo } from './js/reporte.js';
     import { validarRespaldo, textoImportar, nombreRespaldo } from './js/vistas/ajustes.js';
     import { corregirSesion } from './js/vistas/historial.js';
-    import { objetivos, comidaVista, comidaDe, frecuentes, marcadosDe } from './js/vistas/comida.js';
+    import { objetivos, comidaVista, comidaDe, frecuentes, marcadosDe, consumo, alcoholEn } from './js/vistas/comida.js';
     import { puedeBajar } from './js/cuerpo.js';
 
     const prog = await (await fetch('data/programa.json')).json();
@@ -327,6 +327,37 @@
         exigir(texto.indexOf('vaso de agua') > 0 && texto.indexOf('vaso de agua') < texto.indexOf('Mis comidas'), 'orden');
         igual(vista.querySelectorAll('details.plato[open]').length, 1);
       },
+      'Cerveza: suma calorías, no suma líquido y cuenta en la semana': () => {
+        const est = estado({ cuerpo: { peso: 80, estatura: 178, sexo: 'h' } });
+        const hoy = P.hoy();
+        // Una anotada como comida (de antes) y dos en el contador de bebidas.
+        est.comida['comida-' + hoy] = { agua: 2, hechos: [], bebidas: { cerveza_lata: 2, cerveza_sin: 1 }, comido: { n: { cerveza: 1 } } };
+        igual(consumo(est, hoy).kcal, 2 * 150 + 90 + 150);
+        const semana = alcoholEn(est, P.lunesDe(hoy), 7);
+        igual(semana.n, 3);
+        igual(semana.kcal, 450);
+        const vista = document.createElement('div');
+        vista.append(...comidaVista(est));
+        const texto = vista.textContent;
+        // 2 vasos de agua y una cerveza sin alcohol: 850 ml.
+        exigir(texto.includes('0,9 L de'), 'el alcohol se está contando como líquido');
+        exigir(texto.includes('esta semana: 3 (unas 450 kcal)'), 'falta el resumen semanal');
+      },
+      'Cerveza: a un menor no se le ofrece': () => {
+        const est = estado({ perfil: { edad: 16 }, cuerpo: { peso: 70, estatura: 175, sexo: 'h' } });
+        const vista = document.createElement('div');
+        vista.append(...comidaVista(est));
+        exigir(!vista.textContent.includes('Cerveza'), 'aparece cerveza');
+      },
+      'Reporte: el propio lleva comidas y bebidas sin el nombre; el del entrenador no': () => {
+        const est = estado({ perfil: { nombre: 'Tomás' }, cuerpo: { peso: 80, estatura: 178, sexo: 'h' } });
+        est.comida['comida-' + P.hoy()] = { agua: 1, hechos: [], bebidas: { cerveza_lata: 2 }, comido: {} };
+        const mio = resumenParaIA(est, 7), suyo = textoReporte(est, 7);
+        exigir(mio.includes('Alcohol en estos 7 días: 2 bebidas, unas 300 kcal') && mio.includes('Cerveza 350 ml') && !mio.includes('Tomás'), mio);
+        exigir(suyo.includes('Tomás') && !suyo.includes('Cerveza') && !suyo.includes('Peso:'), suyo);
+      },
+      'Correo: el enlace lleva destinatario, asunto y saltos de línea': () =>
+        igual(enlaceCorreo('a@ejemplo.cl', 'Arquero Gym', 'uno\ndos'), 'mailto:a@ejemplo.cl?subject=Arquero%20Gym&body=uno%0D%0Ados'),
       'Compras: las marcas valen solo por su semana y viajan en el respaldo': () => {
         const est = estado();
         est.compras = { lunes: LUNES, marcados: ['pan'] };

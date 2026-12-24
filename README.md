@@ -76,7 +76,7 @@ La app lo marca como "Ilustración referencial".
 
 La app abre desde la copia guardada en el teléfono, sin esperar a la red.
 
-- **Código, estilos o imágenes:** sube el número de `CACHE` en `sw.js` (por ejemplo `arquero-gym-v19` → `v20`).
+- **Código, estilos o imágenes:** sube el número de `CACHE` en `sw.js` (por ejemplo `arquero-gym-v20` → `v21`).
   Sin eso, los teléfonos siguen con la versión anterior. Al detectarla, la app ofrece **Actualizar**.
 - **`data/programa.json` y `data/nutricion.json`:** se renuevan solos; el cambio se ve al abrir la app por segunda vez.
   Un archivo con un error de escritura no reemplaza la copia que ya funciona.
@@ -102,6 +102,7 @@ Si la app muestra "No se pudo abrir la app", casi siempre es una coma o comilla 
 - En **Hoy** se elige **Gimnasio** o **En casa**. Los reemplazos sin implementos están en `casa` dentro de `data/programa.json`; los ejercicios válidos en casa llevan `"casa": true`.
 - La pestaña **Comida** muestra la energía, el agua, las comidas del día y los hábitos. Los textos se editan en `data/nutricion.json`. No es una dieta personal.
   Cada comida se abre al tocarla (la que toca por la hora ya viene abierta) y ofrece **Comí la sugerencia**, **Lo de ayer** y los alimentos **frecuentes**.
+- **Cerveza y alcohol** (solo mayores de 18): se anota en **Lo que tomé hoy**, suma calorías, muestra el total de la semana y no cuenta como líquido. «Igual que ayer» nunca lo repite. Los tamaños y calorías están en `bebidas` de `data/nutricion.json` (`"cerveza"`, `"alcohol"`).
 - **Compras:** lo marcado se guarda durante la semana y se limpia solo el lunes.
 
 ## Partido, mochila, videos y logros
@@ -139,7 +140,7 @@ Los umbrales son reglas prácticas, no límites médicos.
 - **Corregir:** **Progreso → Mis sesiones** permite cambiar pesos y repeticiones o borrar una sesión. Los pesajes se borran en Ajustes.
 - **Sesión sin terminar:** si quedó abierta de otro día, la app pregunta si guardarla, continuarla o descartarla.
 - **Tests:** en Progreso. Se editan en `tests` dentro de `data/programa.json`.
-- **Reporte:** **Progreso → Enviar reporte al entrenador** arma un texto de 7 días o 4 semanas para compartir o enviar por correo. Tú lo envías; la app no manda nada sola.
+- **Reporte:** **Progreso → Enviar reporte por correo** (o **Diario → Enviar a mi correo**) arma un texto de 7 días o 4 semanas. **Para mí** incluye comidas, bebidas, peso y diario, sin el nombre, para revisarlo con un asistente de IA; **Entrenador** lleva solo lo deportivo. Se envía desde la app de correo del teléfono: la app no manda nada sola.
 - **Varios arqueros:** en Ajustes. El respaldo exporta solo el arquero activo, con su nombre y la fecha en el archivo. El reporte y el respaldo contienen datos personales: compártelos solo con quien corresponda.
 
 ## Publicar en GitHub Pages
