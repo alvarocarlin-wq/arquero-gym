@@ -19,10 +19,12 @@ export function resumenParaIA(estado, dias = 7) {
   const sinNombre = { ...estado, ajustes: { ...estado.ajustes, perfil: { ...estado.ajustes.perfil, nombre: '' } } };
   const bebidas = [...n.bebidas, ...(perfil.bebidas || [])];
   const datos = [
-    perfil.peso && `Peso: ${perfil.peso} kg`, perfil.estatura && `Estatura: ${perfil.estatura} cm`,
+    !perfil.cuidado && perfil.peso && `Peso: ${perfil.peso} kg`, !perfil.cuidado && perfil.estatura && `Estatura: ${perfil.estatura} cm`,
     perfil.alergias?.length && `Alergias: ${perfil.alergias.map(a => n.alergias[a]).join(', ')}`
   ].filter(Boolean);
-  const lineas = [PEDIDO, '', textoReporte(sinNombre, dias)];
+  const lineas = [PEDIDO];
+  if (perfil.cuidado) lineas.push('He tenido problemas con la alimentación: no hables de peso, calorías ni dietas.');
+  lineas.push('', textoReporte(sinNombre, dias));
   if (datos.length) lineas.push('', datos.join(' · '));
   lineas.push('', 'DIARIO');
   for (let i = dias - 1; i >= 0; i--) {

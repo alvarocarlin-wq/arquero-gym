@@ -18,7 +18,7 @@ export function infoSemana(estado, lunes) {
 
 export function config(estado, lunes) {
   const a = estado.ajustes;
-  return estado.semanas[lunes] || { lunes, cancha: [], partido: a.partido, gym: a.diasGym, pretemporada: false, porDefecto: true };
+  return estado.semanas[lunes] || { lunes, cancha: a.diasCancha || [], partido: a.partido, gym: a.diasGym, pretemporada: false, porDefecto: true };
 }
 
 const esPartido = (estado, f) => config(estado, lunesDe(f)).partido === diaSemana(f);
@@ -133,13 +133,17 @@ export const enCasa = lugar => lugar === 'casa' || lugar === 'mochila';
 export const sirveEnCasa = (ej, lugar) => !!(ej.casa || (lugar === 'mochila' && ej.mochila));
 export const GIMNASIO = ['A', 'B', 'C', 'M'];
 
-export function construirSesion(estado, clave, lunes, f, lugar = estado.ajustes.lugar) {
+// Lesiones del perfil más las zonas que duelen hoy.
+const zonas = (estado, dolor = []) => [...new Set([...estado.ajustes.perfil.lesiones, ...dolor])]
+  .map(l => estado.prog.lesiones[l]).filter(Boolean);
+
+export function construirSesion(estado, clave, lunes, f, lugar = estado.ajustes.lugar, dolor = []) {
   const prog = estado.prog, perfil = estado.ajustes.perfil;
   const semana = prog.semanas[infoSemana(estado, lunes).n - 1];
   const pre = config(estado, lunes).pretemporada;
   const nivel = prog.niveles[perfil.nivel] || prog.niveles.principiante;
   const edad = perfilEdad(prog, perfil.edad || 18);
-  const lesiones = perfil.lesiones.map(l => prog.lesiones[l]).filter(Boolean);
+  const lesiones = zonas(estado, dolor);
   const { hasta } = distancias(estado, f);
   const vispera = hasta === 1;
   const sesion = prog.sesiones[clave];
@@ -153,11 +157,13 @@ export function construirSesion(estado, clave, lunes, f, lugar = estado.ajustes.
   const pasos = [];
   for (const it of items) {
     let id = (edad.reemplazar || {})[it.id] || it.id;
-    for (const l of lesiones) id = l.reemplazar[id] || id;
+    let porLesion = false;
+    const sustituir = () => { for (const l of lesiones) if (l.reemplazar[id]) { id = l.reemplazar[id]; porLesion = true; } };
+    sustituir();
     if (lesiones.some(l => l.quitar.includes(id))) continue;
     if (enCasa(lugar)) {
       id = (lugar === 'mochila' && prog.mochila[id]) || prog.casa[id] || id;
-      for (const l of lesiones) id = l.reemplazar[id] || id;
+      sustituir();
       if (lesiones.some(l => l.quitar.includes(id)) || !sirveEnCasa(prog.ejercicios[id], lugar)) continue;
     }
     if (hasta === 2 && id === 'nordico') continue;
@@ -182,6 +188,12 @@ export function construirSesion(estado, clave, lunes, f, lugar = estado.ajustes.
       id, bloque: it.bloque, tipo, series, reps, rpe, unidad: it.unidad || 'reps',
       porLado: !!it.porLado, descanso: it.descanso, opcional: !!it.opcional, hechas: [], sensacion: null
     };
+    // Un sustituto por lesión nunca hereda la dosis completa; algunas lesiones fijan la suya.
+    if (porLesion && !fijo) { paso.series = Math.min(paso.series, 3); paso.rpe = Math.min(paso.rpe, 6); }
+    for (const l of lesiones) {
+      const d = l.dosis?.[id];
+      if (d && !fijo) Object.assign(paso, { series: Math.min(paso.series, d.series), reps: d.reps, rpe: Math.min(paso.rpe, d.rpe) });
+    }
     pasos.push(id === it.id ? paso : adaptar(paso, prog.ejercicios[id]));
   }
   // En pretemporada se permiten 15 minutos más.
@@ -200,7 +212,7 @@ export function evaluarBienestar(b) {
 export function vetado(estado, id, bienestar) {
   const prog = estado.prog, perfil = estado.ajustes.perfil;
   if ((perfilEdad(prog, perfil.edad || 18).reemplazar || {})[id]) return true;
-  if (perfil.lesiones.some(l => prog.lesiones[l]?.quitar.includes(id) || prog.lesiones[l]?.reemplazar[id])) return true;
+  if (zonas(estado, bienestar?.zonas).some(l => l.quitar.includes(id) || l.reemplazar[id])) return true;
   return !!(bienestar?.dolor && prog.ejercicios[id]?.evitarConDolor);
 }
 
@@ -223,16 +235,41 @@ export function historial(estado, id) {
 
 export const pesoMax = e => Math.max(0, ...e.hechas.map(h => h.peso || 0));
 
-export function pesoSugerido(estado, id, descarga) {
+// Peso equivalente al cambiar de repeticiones (fórmula de Epley).
+const equivalente = (peso, reps) => peso * (30 + reps) / 30;
+const completa = e => e.hechas.length >= e.series && e.hechas.every(x => x.reps >= e.reps);
+const comoda = e => e.sensacion === 'facil' || e.sensacion === 'bien';
+
+export function pesoSugerido(estado, id, descarga, reps) {
   const h = historial(estado, id).filter(e => pesoMax(e) > 0);
   if (!h.length) return null;
   const ult = h[h.length - 1];
-  const normal = h.filter(e => !e.descarga).pop() || ult;
-  const inc = estado.prog.ejercicios[id]?.incremento || 2.5;
+  const normales = h.filter(e => !e.descarga);
+  const normal = normales[normales.length - 1] || ult;
+  const ej = estado.prog.ejercicios[id] || {};
+  const inc = ej.incremento || 2.5;
   const base = pesoMax(normal);
-  const completo = normal.hechas.length >= normal.series && normal.hechas.every(x => x.reps >= normal.reps);
   let peso = base, motivo = 'repite el último peso';
-  if (descarga) { peso = Math.max(inc, Math.round(base * 0.9 / inc) * inc); motivo = 'semana de descarga'; }
-  else if (completo && normal.sensacion && normal.sensacion !== 'duro') { peso = base + inc; motivo = 'completaste todo: sube'; }
+
+  if (!ej.sinSubida && !ej.unidad && reps && normal.reps && reps !== normal.reps) {
+    // Cambiaron las repeticiones: se convierte el peso, redondeando hacia abajo si sube.
+    const exacto = equivalente(base, normal.reps) / equivalente(1, reps);
+    peso = exacto > base
+      ? Math.max(base, Math.floor(exacto / inc + 1e-9) * inc)
+      : Math.max(inc, Math.round(exacto / inc) * inc);
+    // Si debía bajar de forma clara, el redondeo no puede dejarlo igual.
+    if (exacto < base * 0.95 && peso >= base) peso = Math.max(inc, base - inc);
+    motivo = `ajustado a ${reps} repeticiones`;
+  } else if (!ej.sinSubida && !descarga) {
+    // Si un solo salto de peso es más del 10 %, se piden 3 sesiones en vez de 2.
+    const hacen = inc > base * 0.1 ? 3 : 2;
+    const ultimas = normales.slice(-hacen);
+    const nivel = e => equivalente(pesoMax(e), e.reps);
+    if (ultimas.length === hacen && ultimas.every(e => completa(e) && comoda(e) && nivel(e) >= nivel(normal) * 0.98)) {
+      peso = base + inc;
+      motivo = `${hacen} veces completo: sube`;
+    }
+  }
+  if (descarga) { peso = Math.max(inc, Math.round(peso * 0.9 / inc) * inc); motivo = 'semana de descarga'; }
   return { ultimo: pesoMax(ult), peso, motivo, fecha: ult.fecha };
 }

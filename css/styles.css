@@ -268,3 +268,11 @@ main:has(.accion-fija) { padding-bottom: calc(13rem + env(safe-area-inset-bottom
 .descanso .fila button { margin: 0; min-width: 0; min-height: 3rem; padding: .4rem; }
 body:has(.accion-fija) .descanso { bottom: calc(11.2rem + env(safe-area-inset-bottom)); }
 body:has(.descanso:not([hidden])) main { padding-bottom: calc(20rem + env(safe-area-inset-bottom)); }
+
+/* peso y repeticiones junto a «Serie lista» */
+fieldset[hidden] { display: none; }
+.carga-rapida { display: grid; grid-template-columns: 3.6rem 1fr 3.6rem; gap: .4rem; align-items: center; margin-bottom: .4rem; padding: .3rem; background: var(--tarjeta); border: 2px solid var(--marca); border-radius: 1.4rem; box-shadow: var(--sombra); }
+.carga-rapida button { margin: 0; min-height: 3rem; min-width: 0; font-size: 1.6rem; }
+.carga-actual { display: block; text-align: center; font: 800 1.35rem var(--titulos); }
+main:has(.carga-rapida) { padding-bottom: calc(17rem + env(safe-area-inset-bottom)); }
+body:has(.descanso:not([hidden])) .carga-rapida { display: none; }

@@ -47,6 +47,8 @@ export function ajustesVista(estado) {
       campo('inicio', 'Fecha de inicio', h('input', { id: 'inicio', type: 'date', value: a.fechaInicio, onchange: e => e.target.value && cambiar(() => { a.fechaInicio = e.target.value; }) })),
       h('fieldset', {}, h('legend', {}, 'Días de entrenamiento en gimnasio'),
         casillas(P.DIAS.map((n, i) => [i, n]), a.diasGym, (v, si) => { a.diasGym = alternar(a.diasGym, v, si); })),
+      h('fieldset', {}, h('legend', {}, 'Días de cancha habituales'),
+        casillas(P.DIAS.map((n, i) => [i, n]), a.diasCancha || [], (v, si) => { a.diasCancha = alternar(a.diasCancha || [], v, si); })),
       campo('partido', 'Día de partido habitual', partido),
       campo('minutos', 'Tiempo máximo por sesión', duracion),
       h('p', { class: 'nota' }, 'Cada semana se puede ajustar desde Programa.')),

@@ -97,46 +97,60 @@ export async function empezar(estado, clave, lunes = P.lunesDe(P.hoy())) {
   if (!extra && hasta === 0 && !await confirmar('Hoy es día de partido', '¿Seguro que quieres entrenar en el gimnasio?', 'Entrenar igual')) return;
   if (hasta === 1 && (clave === 'A' || clave === 'C') &&
       !await confirmar('Mañana hay partido', 'Esta sesión carga las piernas. Se recomienda la sesión B o descansar.', 'Hacerla igual')) return;
-  const bienestar = clave === 'R' ? null : await preguntarBienestar();
+  const bienestar = clave === 'R' ? null : await preguntarBienestar(estado.prog);
   if (bienestar === false) return;
+  if (bienestar?.zonas?.includes('cabeza')) {
+    dialogo('Hoy no entrenes ni juegues', h('p', {}, 'Un golpe en la cabeza lo tiene que revisar un médico antes de volver, aunque te sientas bien. Avisa a tu entrenador y a un adulto de confianza.'), [{ texto: 'Entendido', clase: 'pri' }]);
+    return;
+  }
+  const pasos = P.aplicarBienestar(P.construirSesion(estado, clave, lunes, f, undefined, bienestar?.zonas), bienestar, estado.prog);
+  if (!pasos.length) return aviso('Con esas molestias no queda nada de esta sesión. Descansa y consulta a un profesional.');
   quitarReloj(estado);
   const info = P.infoSemana(estado, lunes);
   estado.activa = {
     lugar: estado.ajustes.lugar || 'gym', sesion: clave, lunes, fecha: f, inicio: Date.now(), ciclo: info.ciclo, n: info.n,
     descarga: !!estado.prog.semanas[info.n - 1].descarga, idx: 0,
     bienestar, aligerada: P.evaluarBienestar(bienestar).aligerar,
-    pasos: P.aplicarBienestar(P.construirSesion(estado, clave, lunes, f), bienestar, estado.prog)
+    pasos
   };
   await estado.guardarActiva();
   if (location.hash === '#hoy') estado.pintar(); else location.hash = 'hoy';
 }
 
 // Devuelve las respuestas, null si se omite o false si se cierra la ventana.
-function preguntarBienestar() {
+function preguntarBienestar(prog) {
   const preguntas = [
     ['sueno', '¿Cómo dormiste?', ['Bien', 'Regular', 'Mal']],
     ['cansancio', '¿Cuánto cansancio tienes?', ['Poco', 'Algo', 'Mucho']],
     ['musculos', '¿Dolor muscular?', ['Nada', 'Algo', 'Mucho']],
     ['dolor', '¿Dolor en alguna articulación?', ['No', 'Sí']]
   ];
-  const r = {};
+  const r = {}, zonas = new Set();
   return new Promise(ok => {
     let resultado = false, cerrar;
-    const listo = h('button', { class: 'pri', type: 'button', disabled: true, onclick: () => { resultado = r; cerrar(); } }, 'Empezar');
+    const listo = h('button', { class: 'pri', type: 'button', disabled: true,
+      onclick: () => { resultado = { ...r, ...(r.dolor && { zonas: [...zonas] }) }; cerrar(); } }, 'Empezar');
+    const revisar = () => { listo.disabled = Object.keys(r).length < preguntas.length || (r.dolor && !zonas.size); };
+    const marcar = (boton, si) => { boton.className = si ? 'pri' : 'sec'; boton.setAttribute('aria-pressed', String(si)); };
+    const lugares = [...Object.entries(prog.lesiones).map(([k, l]) => [k, l.nombre]), ['cabeza', 'Golpe en la cabeza'], ['otra', 'Otra']];
+    const donde = h('fieldset', { class: 'respuestas', hidden: true }, h('legend', {}, '¿Dónde? Puedes marcar varias'),
+      lugares.map(([k, t]) => h('button', { type: 'button', class: 'sec', 'aria-pressed': 'false', onclick: e => {
+        const si = !zonas.has(k);
+        if (si) zonas.add(k); else zonas.delete(k);
+        marcar(e.currentTarget, si);
+        revisar();
+      } }, t)));
     const cuerpo = preguntas.map(([k, texto, opciones]) => {
       const fila = h('fieldset', { class: 'respuestas' }, h('legend', {}, texto), opciones.map((t, i) => h('button', {
         type: 'button', class: 'sec', 'aria-pressed': 'false', onclick: e => {
           r[k] = k === 'dolor' ? i === 1 : i;
-          for (const b of fila.querySelectorAll('button')) {
-            const si = b === e.currentTarget;
-            b.className = si ? 'pri' : 'sec';
-            b.setAttribute('aria-pressed', String(si));
-          }
-          listo.disabled = Object.keys(r).length < preguntas.length;
+          for (const b of fila.querySelectorAll('button')) marcar(b, b === e.currentTarget);
+          if (k === 'dolor') donde.hidden = !r.dolor;
+          revisar();
         } }, t)));
       return fila;
     });
-    cerrar = dialogo('¿Cómo estás hoy?', [...cuerpo, listo,
+    cerrar = dialogo('¿Cómo estás hoy?', [...cuerpo, donde, listo,
       h('button', { class: 'enlace', type: 'button', onclick: () => { resultado = null; cerrar(); } }, 'Omitir')], [], () => ok(resultado));
   });
 }
@@ -183,9 +197,13 @@ export function hoyVista(estado) {
     h('progress', { max: 8, value: info.n, 'aria-label': `Semana ${info.n} de 8` })));
 
   const avisos = [];
-  if (plan.cfg.porDefecto) avisos.push(h('div', { class: 'tarjeta atencion' },
-    h('p', {}, 'Esta semana no está programada: indica los días de cancha y de partido.'),
-    h('a', { class: 'boton sec', href: '#programa' }, 'Programar semana')));
+  if (plan.cfg.porDefecto) {
+    const habituales = !!estado.ajustes.diasCancha?.length;
+    avisos.push(h('div', { class: habituales ? 'tarjeta' : 'tarjeta atencion' },
+      h('p', {}, habituales ? 'Esta semana usa tus días habituales. Si cambió la cancha o el partido, ajústala.'
+        : 'Esta semana no está programada: indica los días de cancha y de partido.'),
+      h('a', { class: 'boton sec', href: '#programa' }, 'Programar semana')));
+  }
 
   if (semana.test && !estado.saltos.some(s => (s.tipo || 'vertical') === 'vertical' && P.lunesDe(s.fecha) === lunes)) avisos.push(h('div', { class: 'tarjeta atencion' },
     h('p', {}, 'Semana de test: mide tu salto vertical antes de una sesión.'),
@@ -238,18 +256,34 @@ function perfilRapido(estado) {
   const edad = h('input', { type: 'number', min: 8, max: 99, inputmode: 'numeric', id: 'edad-rapida' });
   const nivel = h('select', { id: 'nivel-rapido' }, Object.keys(estado.prog.niveles).map(n => h('option', { value: n }, n)));
   nivel.value = estado.ajustes.perfil.nivel;
+  const partido = h('select', { id: 'partido-rapido' }, h('option', { value: '' }, 'Sin día fijo'), P.DIAS.map((n, i) => h('option', { value: i }, n)));
+  partido.value = estado.ajustes.partido ?? '';
+  const casillas = (nombre, titulo, opciones, marcadas) => h('fieldset', {}, h('legend', {}, titulo),
+    opciones.map(([v, t]) => h('label', { class: 'opcion' },
+      h('input', { type: 'checkbox', name: nombre, value: String(v), checked: marcadas.includes(v) }), h('span', {}, t))));
+  const dias = P.DIAS.map((n, i) => [i, n]);
   return h('form', { class: 'tarjeta atencion', onsubmit: async e => {
     e.preventDefault();
     const v = Number(edad.value);
     if (!(v >= 8 && v <= 99)) return aviso('Escribe una edad entre 8 y 99.');
-    Object.assign(estado.ajustes.perfil, { edad: v, nivel: nivel.value });
+    const d = new FormData(e.currentTarget);
+    Object.assign(estado.ajustes.perfil, { edad: v, nivel: nivel.value, lesiones: d.getAll('lesion').sort() });
+    Object.assign(estado.ajustes, {
+      diasGym: d.getAll('gym').map(Number), diasCancha: d.getAll('cancha').map(Number),
+      partido: partido.value === '' ? null : Number(partido.value)
+    });
     await estado.guardarAjustes();
     estado.pintar();
   } },
     h('h2', {}, 'Antes de empezar'),
     h('label', { for: 'edad-rapida' }, 'Edad del arquero'), edad,
     h('label', { for: 'nivel-rapido' }, 'Nivel en el gimnasio'), nivel,
-    h('p', { class: 'nota' }, 'Con estos datos se ajustan cargas y saltos. Un principiante debe aprender la técnica con un entrenador presente.'),
+    casillas('lesion', '¿Alguna lesión o molestia? Si no hay, deja todo sin marcar',
+      Object.entries(estado.prog.lesiones).map(([k, l]) => [k, l.nombre]), estado.ajustes.perfil.lesiones),
+    casillas('gym', 'Días de gimnasio', dias, estado.ajustes.diasGym),
+    casillas('cancha', 'Días de cancha', dias, estado.ajustes.diasCancha || []),
+    h('label', { for: 'partido-rapido' }, 'Día de partido'), partido,
+    h('p', { class: 'nota' }, 'Con estos datos se ajustan cargas, saltos y qué sesión toca. Se cambian después en Ajustes. Un principiante debe aprender la técnica con un entrenador presente.'),
     h('button', { class: 'pri', type: 'submit' }, 'Guardar'));
 }
 
@@ -261,7 +295,7 @@ function sesionVista(estado) {
   const ej = estado.prog.ejercicios[paso.id];
   const hechas = paso.hechas.length;
   const unidad = { reps: 'reps', s: 'segundos', m: 'metros', min: 'minutos' }[paso.unidad] || paso.unidad;
-  const sug = ej.carga ? P.pesoSugerido(estado, paso.id, a.descarga) : null;
+  const sug = ej.carga ? P.pesoSugerido(estado, paso.id, a.descarga, paso.reps) : null;
   const previo = paso.hechas[hechas - 1];
   const valor = {
     peso: previo ? previo.peso : paso.peso ?? sug?.peso ?? 0,
@@ -276,6 +310,10 @@ function sesionVista(estado) {
   const crono = conTiempo && h('button', { class: 'sec', type: 'button', disabled: !valor.reps,
     onclick: () => ponerReloj(estado, Math.round(valor.reps * (paso.unidad === 'min' ? 60 : 1)), ej.nombre,
       paso.porLado ? '¡Tiempo! Cambia de lado o marca la serie' : '¡Tiempo! Marca la serie') }, textoCrono());
+  // Peso y repeticiones junto al botón «Serie lista», para no anotar a ciegas.
+  const salto = ej.incremento || 2.5;
+  const textoCarga = () => `${valor.peso > 0 ? num(valor.peso) + ' kg' : 'Sin peso'} × ${num(valor.reps)}${paso.unidad === 'reps' ? '' : ' ' + paso.unidad}`;
+  const rotuloCarga = ej.carga && h('output', { class: 'carga-actual' }, textoCarga());
   const anotar = campo => {
     if (campo === 'peso') paso.peso = valor.peso;
     else {
@@ -283,19 +321,27 @@ function sesionVista(estado) {
       meta.querySelector('dd').textContent = String(valor.reps);
       if (crono) { crono.textContent = textoCrono(); crono.disabled = !valor.reps; }
     }
+    if (rotuloCarga) rotuloCarga.textContent = textoCarga();
     guardar();
   };
 
-  const contador = (etiqueta, campo, salto) => {
-    const entrada = h('input', { type: 'number', inputmode: 'decimal', min: 0, step: 'any', value: valor[campo], id: 'v-' + campo,
-      onchange: e => { valor[campo] = Math.max(0, Number(e.target.value) || 0); e.target.value = valor[campo]; anotar(campo); } });
-    const mover = s => () => { valor[campo] = Math.max(0, Math.round((valor[campo] + s) * 100) / 100); entrada.value = valor[campo]; anotar(campo); };
+  const entradas = {};
+  const fijar = (campo, v) => {
+    valor[campo] = Math.max(0, Math.round(v * 100) / 100);
+    entradas[campo].value = valor[campo];
+    anotar(campo);
+  };
+  const contador = (etiqueta, campo, paso_) => {
+    entradas[campo] = h('input', { type: 'number', inputmode: 'decimal', min: 0, step: 'any', value: valor[campo], id: 'v-' + campo,
+      onchange: e => fijar(campo, Number(e.target.value) || 0) });
     return h('div', { class: 'contador' }, h('label', { for: 'v-' + campo }, etiqueta),
-      h('button', { type: 'button', 'aria-label': `Menos ${etiqueta}`, onclick: mover(-salto) }, '−'), entrada,
-      h('button', { type: 'button', 'aria-label': `Más ${etiqueta}`, onclick: mover(salto) }, '+'));
+      h('button', { type: 'button', 'aria-label': `Menos ${etiqueta}`, onclick: () => fijar(campo, valor[campo] - paso_) }, '−'), entradas[campo],
+      h('button', { type: 'button', 'aria-label': `Más ${etiqueta}`, onclick: () => fijar(campo, valor[campo] + paso_) }, '+'));
   };
 
-  const serieLista = () => {
+  const serieLista = async () => {
+    if (ej.carga && !(valor.peso > 0) && previo?.peso !== 0
+      && !await confirmar('Vas a anotar 0 kg', 'Si usaste peso, cancela y anótalo: así la app lo podrá sugerir la próxima vez.', 'Guardar sin peso')) return;
     paso.hechas.push({ peso: ej.carga ? valor.peso : 0, reps: valor.reps });
     guardar();
     const ultimo = a.idx === total - 1 && paso.hechas.length >= paso.series;
@@ -325,7 +371,7 @@ function sesionVista(estado) {
       h('p', {}, `Sesión ${a.sesion} · ${paso.bloque} · ${a.idx + 1} de ${total}`),
       h('progress', { max: total, value: a.pasos.filter(p => p.hechas.length >= p.series).length, 'aria-label': 'Avance de la sesión' })),
     a.aligerada && h('p', { class: 'tarjeta atencion' }, 'Sesión aligerada según cómo llegas hoy: menos series y menor esfuerzo.'),
-    a.bienestar?.dolor && h('p', { class: 'tarjeta atencion' }, 'Indicaste dolor articular: se quitaron los saltos. Si duele al moverte, detente y consulta a un profesional.'),
+    a.bienestar?.dolor && h('p', { class: 'tarjeta atencion' }, textoDolor(estado.prog, a.bienestar)),
     estado.prog.sesiones[a.sesion].nota && h('p', { class: 'nota' }, estado.prog.sesiones[a.sesion].nota),
     h('h1', { class: 'nombre-ej' }, ej.nombre),
     animacion(ej),
@@ -342,7 +388,7 @@ function sesionVista(estado) {
       ej.carga && h('p', { class: 'ultima' }, sug
         ? `Última vez: ${num(sug.ultimo)} kg (${P.corta(sug.fecha)}). Sugerido: ${num(sug.peso)} kg, ${sug.motivo}.`
         : 'Primera vez: elige un peso cómodo y anótalo.'),
-      h('div', { class: 'contadores' }, ej.carga && contador('Peso (kg)', 'peso', ej.incremento || 2.5), contador(unidad, 'reps', 1)),
+      h('div', { class: 'contadores' }, ej.carga && contador('Peso (kg)', 'peso', salto), contador(unidad, 'reps', 1)),
       crono,
       ej.reaccion && h('button', { class: 'sec', type: 'button', onclick: () => senales(estado, valor.reps) }, '⚡ Iniciar señales'),
       completo && h('button', { class: 'sec', type: 'button', onclick: serieLista }, `✔ ${hechas} ${hechas === 1 ? 'serie hecha' : 'series hechas'} · añadir otra`),
@@ -372,7 +418,13 @@ function sesionVista(estado) {
   // La acción que toca ahora, siempre al alcance del pulgar.
   function barraFija() {
     let contenido;
-    if (!completo) contenido = h('button', { class: 'pri grande', type: 'button', onclick: serieLista }, `Serie lista (${hechas + 1} de ${paso.series})`);
+    if (!completo) contenido = [
+      ej.carga && h('div', { class: 'carga-rapida' },
+        h('button', { type: 'button', class: 'sec', 'aria-label': 'Menos peso', onclick: () => fijar('peso', valor.peso - salto) }, '−'),
+        rotuloCarga,
+        h('button', { type: 'button', class: 'sec', 'aria-label': 'Más peso', onclick: () => fijar('peso', valor.peso + salto) }, '+')),
+      h('button', { class: 'pri grande', type: 'button', onclick: serieLista }, `Serie lista (${hechas + 1} de ${paso.series})`)
+    ];
     else if (paso.bloque !== 'Calentamiento' && !paso.sensacion) contenido = h('fieldset', { class: 'sensacion' }, h('legend', {}, '¿Cómo se sintió?'),
       [['facil', 'Fácil'], ['bien', 'Bien'], ['duro', 'Muy duro']].map(([v, t]) => h('button', {
         type: 'button', class: 'sec', onclick: () => { paso.sensacion = v; guardar(); estado.pintar(); } }, t)));
@@ -383,6 +435,11 @@ function sesionVista(estado) {
 }
 
 const dato = (t, v) => h('div', {}, h('dt', {}, t), h('dd', {}, String(v)));
+
+function textoDolor(prog, b) {
+  const nombres = (b.zonas || []).map(z => prog.lesiones[z]?.nombre.toLowerCase()).filter(Boolean);
+  return `${nombres.length ? `Indicaste dolor en ${nombres.join(', ')}: se quitaron los saltos y los ejercicios que cargan esa zona.` : 'Indicaste dolor: se quitaron los saltos.'} Si duele al moverte, detente y consulta a un profesional.`;
+}
 
 function listaPasos(estado, ir) {
   let cerrar;

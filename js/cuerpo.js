@@ -28,13 +28,14 @@ export function evaluar(p) {
 
 export function puedeBajar(estado, p) {
   const e = evaluar(p);
-  return !!e && estado.ajustes.perfil.edad >= 18 && !p.cuidado && e.imc > IMC_PISO && e.nivel !== 'ok';
+  // Con IMC entre 25 y 30 hace falta la cintura: en deportistas el peso alto puede ser músculo.
+  return !!e && estado.ajustes.perfil.edad >= 18 && !p.cuidado && e.imc > IMC_PISO && e.nivel === 'bajar';
 }
 
 // Verdadero mientras el objetivo sea bajar y todavía tenga sentido.
 export const bajando = (estado, p) => p.objetivo === 'bajar' && puedeBajar(estado, p) && !(p.meta && p.peso <= p.meta);
 
-function seguimiento(p) {
+function seguimiento(p, bajandoAhora, conMeta) {
   const pesos = p.pesos;
   if (!pesos.length) return h('p', {}, 'Guarda tu peso una vez por semana, en ayunas y el mismo día, para ver la tendencia.');
   const ultimo = pesos[pesos.length - 1];
@@ -48,8 +49,8 @@ function seguimiento(p) {
     pesos.length > 1 && h('p', {}, `Desde el ${P.corta(pesos[0].fecha)}: ${cambio > 0 ? '+' : ''}${num(uno(cambio))} kg.`),
     porSemana !== null && h('p', {}, `Ritmo reciente: ${porSemana > 0 ? '+' : ''}${num(uno(porSemana))} kg por semana.`),
     porSemana !== null && porSemana < -ultimo.kg * 0.01 && h('p', { class: 'tarjeta atencion' }, 'Estás bajando muy rápido. Come un poco más y, si sigue, consulta a un profesional.'),
-    p.meta && ultimo.kg > p.meta && h('p', {}, h('strong', {}, `Faltan ${num(uno(ultimo.kg - p.meta))} kg para tu meta`), ` (unas ${Math.ceil((ultimo.kg - p.meta) / 0.4)} semanas a 0,4 kg por semana).`),
-    p.meta && ultimo.kg <= p.meta && h('p', {}, h('strong', {}, 'Llegaste a tu meta. La app vuelve a calcular para mantener.')),
+    bajandoAhora && ultimo.kg > p.meta && p.meta && h('p', {}, h('strong', {}, `Faltan ${num(uno(ultimo.kg - p.meta))} kg para tu meta`), ` (unas ${Math.ceil((ultimo.kg - p.meta) / 0.4)} semanas a 0,4 kg por semana).`),
+    conMeta && p.meta && ultimo.kg <= p.meta && h('p', {}, h('strong', {}, 'Llegaste a tu meta. La app vuelve a calcular para mantener.')),
     h('ul', {}, [...pesos].reverse().slice(0, 8).map(x => h('li', {}, `${P.corta(x.fecha)}: ${num(x.kg)} kg${x.cintura ? ` · cintura ${num(x.cintura)} cm` : ''}`)))
   ];
 }
@@ -104,12 +105,21 @@ export function seccionCuerpo(estado, p, guardar) {
     ];
   }
 
+  // Se pregunta antes de mostrar cualquier cifra del cuerpo.
+  const cuidado = adulto && h('label', { class: 'opcion ancha' },
+    h('input', { type: 'checkbox', checked: p.cuidado, onchange: ev => guardar({ ...p, cuidado: ev.target.checked, ...(ev.target.checked && { ayuno: 'no' }) }) }),
+    h('span', {}, 'He tenido problemas con la alimentación'));
+  const enlace = h('a', { class: 'boton sec', href: '#comida' }, 'Alimentos, alergias y ayuno ›');
+  if (adulto && p.cuidado) return h('section', { class: 'tarjeta', id: 'cuerpo' }, h('h2', {}, 'Peso y alimentación'), cuidado,
+    h('p', {}, 'La app no muestra peso, IMC, calorías ni gramos, y no propone bajar de peso. Conversa este tema con un profesional.'),
+    enlace);
+
   return h('section', { class: 'tarjeta', id: 'cuerpo' }, h('h2', {}, 'Peso y alimentación'),
+    cuidado,
     formulario,
     resultado,
-    p.cuidado && h('p', {}, 'Marcaste problemas con la alimentación: la app no propone bajar de peso. Conversa este tema con un profesional.'),
     h('h3', {}, 'Seguimiento'),
-    seguimiento(p),
+    seguimiento(p, bajando(estado, p), adulto && p.objetivo === 'bajar'),
     h('p', { class: 'nota' }, 'El IMC y la cintura son orientativos. No reemplazan la evaluación de un médico o nutricionista.'),
-    h('a', { class: 'boton sec', href: '#comida' }, 'Alimentos, alergias y ayuno ›'));
+    enlace);
 }

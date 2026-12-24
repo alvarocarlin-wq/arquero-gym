@@ -1,9 +1,9 @@
 import * as db from '../db.js';
 import * as P from '../plan.js';
 import { h, num, aviso } from '../ui.js';
-import { bajando, DEFICIT } from '../cuerpo.js';
+import { bajando, imcDe, DEFICIT, IMC_PISO } from '../cuerpo.js';
 
-const COMIDAS = { d: 'Desayuno', a: 'Almuerzo', c: 'Colación', n: 'Cena' };
+const COMIDAS = { d: 'Desayuno', a: 'Almuerzo', c: 'Colación', e: 'Colación 2', n: 'Cena' };
 const PESTANAS = { hoy: 'Hoy', semana: 'Semana', compras: 'Compras', mios: 'Mis alimentos' };
 let pestana = 'hoy', tipoElegido = null;
 
@@ -66,9 +66,10 @@ function libreArmado(comida, hay, turno) {
 
 function opciones(estado, f, tipo, comida) {
   const n = estado.nutricion, hay = disponibles(n, perfilDe(estado));
-  const turno = P.diaSemana(f) + 'dacn'.indexOf(comida);
+  const turno = P.diaSemana(f) + 'dacne'.indexOf(comida);
   const liviano = tipo === 'vispera' || tipo === 'partido';
-  return n.platos.filter(x => x.comida === comida && !(liviano && x.pesado)).map(x => rellenar(x, hay, turno)).filter(Boolean);
+  const momento = comida === 'e' ? 'c' : comida;
+  return n.platos.filter(x => x.comida === momento && !(liviano && x.pesado)).map(x => rellenar(x, hay, turno)).filter(Boolean);
 }
 
 function menuDelDia(estado, f, tipo = tipoDe(estado, f)) {
@@ -77,12 +78,83 @@ function menuDelDia(estado, f, tipo = tipoDe(estado, f)) {
   let antes = 0;
   for (let i = 0; i < P.diaSemana(f); i++) if (tipoDe(estado, P.sumar(lunes, i)) === tipo) antes++;
   const base = n.menu[tipo][antes % n.menu[tipo].length];
-  return Object.keys(COMIDAS).map(c => {
+  const armar = (c, evitar) => {
     const lista = opciones(estado, f, tipo, c);
-    const elegido = lista.find(x => x.id === marca.cambios[c]) || lista.find(x => x.id === base[c]) || lista[0] ||
-      libreArmado(c, disponibles(n, perfil), P.diaSemana(f));
+    const elegido = lista.find(x => x.id === marca.cambios[c]) || lista.find(x => x.id === base[c]) ||
+      lista.find(x => x.id !== evitar) || lista[0] || libreArmado(c, disponibles(n, perfil), P.diaSemana(f));
     return { comida: c, lista, ...elegido };
+  };
+  const menu = ['d', 'a', 'c', 'n'].map(c => armar(c));
+  return porcionar(estado, tipo, menu, () => armar('e', menu[2].id));
+}
+
+// ---------- porciones de cada comida según el día y la meta
+// Se prueban combinaciones de carbohidrato, proteína y aceite, y queda la más cercana a la meta.
+function porcionar(estado, tipo, menu, otraColacion) {
+  const lista = alimentosTodos(estado), perfil = perfilDe(estado);
+  const de = id => lista.find(a => a.id === id);
+  const conAceite = !perfil.fuera.includes('aceite');
+  const clase = a => a.grupo === 'carbo' ? 'carbo'
+    : a.grupo === 'proteina' && !(a.alergia || []).includes('lacteos') ? 'proteina' : 'resto';
+  const armar = (comidas, q) => comidas.map(m => {
+    const porciones = Object.fromEntries(m.usados.map(id => [id, de(id) ? q[clase(de(id))] : 1]));
+    if (conAceite && q.aceite && (m.comida === 'a' || m.comida === 'n')) porciones.aceite = q.aceite;
+    return { ...m, porciones };
   });
+  const suma = comidas => comidas.reduce((t, m) => {
+    for (const [id, v] of Object.entries(m.porciones)) {
+      const a = de(id);
+      if (a) for (const k in t) t[k] += (a[k] || 0) * v;
+    }
+    return t;
+  }, { kcal: 0, prot: 0, carb: 0 });
+
+  const o = objetivos(estado, tipo);
+  // Sin meta de calorías (menor de edad, datos incompletos) se usan las porciones del tipo de día.
+  if (!o?.kcal) return armar(menu, { carbo: { descanso: 1, gimnasio: 2, cancha: 2, vispera: 2.5, partido: 2.5 }[tipo], proteina: 1, resto: 1, aceite: 0.5 });
+
+  const mejor = (comidas, maxCarbo = 2.5) => {
+    let elegida = null;
+    for (const carbo of [0.5, 1, 1.5, 2, 2.5, 3].filter(x => x <= maxCarbo)) for (const proteina of [0.5, 1, 1.5, 2]) for (const aceite of [0, 0.5, 1]) {
+      const r = armar(comidas, { carbo, proteina, aceite, resto: 1 }), s = suma(r);
+      const error = Math.abs(s.kcal - o.kcal) / o.kcal + 0.8 * Math.max(0, o.prot - s.prot) / o.prot
+        + 0.5 * Math.max(0, s.prot - 1.15 * o.prot) / o.prot + 0.3 * Math.abs(s.carb - o.carb) / o.carb
+        + 0.02 * (carbo - 1.5) ** 2 + 0.01 * (proteina - 1) ** 2 + 0.005 * (aceite - 0.5) ** 2;
+      if (!elegida || error < elegida.error) elegida = { comidas: r, error, kcal: s.kcal };
+    }
+    return elegida;
+  };
+  const cuatro = mejor(menu);
+  if (o.kcal - cuatro.kcal <= 200) return cuatro.comidas;
+  const conColacion = [...menu.slice(0, 3), otraColacion(), menu[3]];
+  const cinco = mejor(conColacion);
+  // Solo si aun así falta mucho se agranda la porción de carbohidrato.
+  return (o.kcal - cinco.kcal > 250 ? mejor(conColacion, 3) : cinco).comidas;
+}
+
+const FRACCIONES = { 0.25: '¼', 0.5: '½', 0.75: '¾' };
+const cantidad = x => { const entero = Math.floor(x), f = FRACCIONES[x - entero]; return f ? `${entero || ''}${f}` : num(x); };
+const plural = w => w.endsWith('ión') ? w.slice(0, -3) + 'iones' : /[aeiouáéíóú]$/.test(w) ? w + 's' : w + 'es';
+
+// «1 puño cocido» × 2½ se lee «2½ puños cocidos».
+function medidaDe(porcion, v) {
+  const m = porcion.match(/^(½|¼|\d+) (.+)$/);
+  if (v === 1 || !m) return v === 1 ? porcion : `${cantidad(v)} × ${porcion}`;
+  const base = m[1] === '½' ? 0.5 : m[1] === '¼' ? 0.25 : Number(m[1]);
+  const total = base * v;
+  let resto = m[2];
+  // Solo cambia la medida; «cocido» o «cocida» concuerda con el alimento.
+  if (total > 1 && base <= 1) resto = resto.replace(/^\S+/, plural).replace(/ (cocid[oa])$/, ' ($1)');
+  if (total <= 1 && base > 1) resto = resto.split(' ').map(w => w.replace(/s$/, '')).join(' ');
+  return `${cantidad(total)} ${resto}`;
+}
+
+function detalle(estado, porciones) {
+  const lista = alimentosTodos(estado);
+  return Object.entries(porciones).map(([id, v]) => {
+    const a = lista.find(x => x.id === id);
+    return a ? `${a.nombre}: ${medidaDe(a.porcion || '1 porción', v)}` : null;
+  }).filter(Boolean).join(' · ');
 }
 
 // ---------- pantalla
@@ -108,8 +180,10 @@ function vistaHoy(estado) {
   const selector = h('select', { id: 'tipo-dia', 'aria-label': 'Tipo de día', onchange: e => { tipoElegido = e.target.value; estado.pintar(); } },
     Object.entries(n.dias).map(([k, d]) => h('option', { value: k }, d.nombre + (k === real ? ' (hoy)' : ''))));
   selector.value = tipo;
-  const por = n.porciones[tipo];
   const menu = menuDelDia(estado, hoy, tipo);
+  const o = perfil.cuidado ? null : objetivos(estado, tipo);
+  const totalMenu = menu.reduce((t, m) => t + Object.entries(m.porciones)
+    .reduce((s, [id, v]) => s + (alimentosTodos(estado).find(a => a.id === id)?.kcal || 0) * v, 0), 0);
   const habitos = adulto && perfil.creatina ? [...n.diario, 'Creatina (3 a 5 g)'] : n.diario;
 
   return [
@@ -121,6 +195,7 @@ function vistaHoy(estado) {
       return h('div', { class: 'plato' },
         h('p', { class: 'etiqueta' }, COMIDAS[m.comida]),
         h('p', { class: 'plato-texto' }, libre ? 'Comida libre: disfrútala' : `Sugerencia: ${m.texto}`),
+        !libre && h('p', { class: 'nota' }, detalle(estado, m.porciones)),
         h('div', { class: 'fila' },
           !libre && m.lista.length > 1 && h('button', { class: 'sec', type: 'button', 'aria-label': `Cambiar ${COMIDAS[m.comida].toLowerCase()}`, onclick: () => {
             const i = m.lista.findIndex(x => x.id === m.id);
@@ -134,10 +209,10 @@ function vistaHoy(estado) {
           } }, 'Comida libre')),
         loComido(estado, m));
     }),
+    o?.kcal && h('p', {}, `El menú de hoy, completo, suma unas ${num(Math.round(totalMenu / 50) * 50)} kcal; la meta son ${num(o.kcal)}.`),
     h('p', { class: 'nota' }, `Comidas libres esta semana: ${libresSemana(estado, hoy)}. Lo recomendable son 1 o 2, sin compensar después.`)),
-    h('section', { class: 'tarjeta' }, h('h2', {}, 'Cuánto servir'),
-      h('ul', {}, h('li', {}, `Arroz, pasta o papas: ${por.carbo}`), h('li', {}, `Carne, pescado o huevo: ${por.proteina}`), h('li', {}, `Verduras: ${por.verdura}`)),
-      perfil.peso ? h('p', {}, h('strong', {}, `En todo el día: unos ${Math.round(perfil.peso * (bajando(estado, perfil) ? 2 : 1.6))} g de proteína y ${Math.round(perfil.peso * n.carbos[tipo][0])} a ${Math.round(perfil.peso * n.carbos[tipo][1])} g de carbohidratos.`))
+    !perfil.cuidado && h('section', { class: 'tarjeta' }, h('h2', {}, 'Tu día en números'),
+      o ? h('p', {}, h('strong', {}, `En todo el día: unos ${o.prot} g de proteína y ${o.kcal ? `${o.carb} g de carbohidratos, con ${o.grasa} g de grasa` : `${o.carb} g de carbohidratos`}.`))
         : h('p', { class: 'nota' }, 'Anota tu peso en Ajustes para ver los gramos del día.')),
     h('section', { class: 'tarjeta' }, h('h2', {}, dia.nombre), h('ul', {}, dia.consejos.map(c => h('li', {}, c)))),
     tarjetaBebidas(estado, tipo, adulto),
@@ -166,7 +241,7 @@ function loComido(estado, m) {
     guardarMarca(estado, hoy, marca);
   };
   const puestos = Object.entries(comido).map(([id, v]) => [lista.find(a => a.id === id), v]).filter(([a]) => a);
-  const kcal = puestos.reduce((t, [a, v]) => t + (a.kcal || 0) * v, 0);
+  const kcal = Math.round(puestos.reduce((t, [a, v]) => t + (a.kcal || 0) * v, 0));
   const elegir = h('select', { 'aria-label': `Agregar alimento a ${COMIDAS[c].toLowerCase()}`, onchange: e => { const id = e.target.value; if (id) poner(id, (comido[id] || 0) + 1); } },
     h('option', { value: '' }, '+ Agregar lo que comí…'),
     Object.entries(estado.nutricion.grupos).map(([g, titulo]) => h('optgroup', { label: titulo },
@@ -174,13 +249,13 @@ function loComido(estado, m) {
 
   return h('div', { class: 'comido' },
     puestos.map(([a, v]) => h('div', { class: 'bebida' },
-      h('span', {}, a.nombre, h('small', {}, [a.porcion, conEnergia(estado) && (a.kcal ? `${a.kcal * v} kcal` : 'sin calorías')].filter(Boolean).map(x => ` · ${x}`).join(''))),
+      h('span', {}, a.nombre, h('small', {}, [a.porcion, conEnergia(estado) && (a.kcal ? `${Math.round(a.kcal * v)} kcal` : 'sin calorías')].filter(Boolean).map(x => ` · ${x}`).join(''))),
       h('button', { class: 'sec', type: 'button', 'aria-label': `Quitar ${a.nombre}`, onclick: () => poner(a.id, v - 1) }, '−'),
-      h('b', {}, String(v)),
+      h('b', {}, num(v)),
       h('button', { class: 'sec', type: 'button', 'aria-label': `Sumar ${a.nombre}`, onclick: () => poner(a.id, v + 1) }, '+'))),
     elegir,
     !puestos.length && m.usados.length > 0 && h('button', { class: 'enlace', type: 'button', onclick: () => {
-      marca.comido = { ...marca.comido, [c]: Object.fromEntries(m.usados.map(id => [id, 1])) };
+      marca.comido = { ...marca.comido, [c]: { ...m.porciones } };
       guardarMarca(estado, hoy, marca);
     } }, 'Comí la sugerencia'),
     puestos.length > 0 && conEnergia(estado) && h('p', { class: 'nota' }, `${COMIDAS[c]}: ${kcal} kcal aprox.`));
@@ -194,6 +269,7 @@ export function consumo(estado, f) {
     if (a) for (const k in total) total[k] += (a[k] || 0) * v;
   }
   for (const b of [...estado.nutricion.bebidas, ...perfilDe(estado).bebidas]) total.kcal += (b.kcal || 0) * (marca.bebidas[b.id] || 0);
+  for (const k in total) total[k] = Math.round(total[k]);
   return total;
 }
 
@@ -210,17 +286,32 @@ function meta(estado, tipo) {
   return Math.round(kcal / 50) * 50;
 }
 
+// Proteína según el peso (con tope si el peso es alto para la estatura), 25 % de grasa y el resto carbohidratos.
+function objetivos(estado, tipo) {
+  const p = perfilDe(estado);
+  if (!p.peso) return null;
+  const referencia = p.estatura ? Math.min(p.peso, 27 * (p.estatura / 100) ** 2) : p.peso;
+  const prot = Math.round(referencia * (bajando(estado, p) ? 2 : 1.6));
+  const kcal = conEnergia(estado) ? meta(estado, tipo) : null;
+  if (!kcal) {
+    const [desde, hasta] = estado.nutricion.carbos[tipo];
+    return { kcal: null, prot, carb: `${Math.round(referencia * desde)} a ${Math.round(referencia * hasta)}` };
+  }
+  const grasa = Math.round(kcal * 0.25 / 9);
+  return { kcal, prot, grasa, carb: Math.round((kcal - prot * 4 - grasa * 9) / 4 / 5) * 5 };
+}
+
 function tarjetaEnergia(estado, tipo, adulto) {
   if (!adulto) return h('section', { class: 'tarjeta' }, h('p', {}, 'El conteo de calorías está disponible solo para mayores de 18 años. Antes de eso, que lo vea un nutricionista.'));
   if (perfilDe(estado).cuidado) return null;
-  const perfil = perfilDe(estado), hay = consumo(estado, P.hoy()), tope = meta(estado, tipo);
+  const hay = consumo(estado, P.hoy()), tope = meta(estado, tipo), o = objetivos(estado, tipo);
   const falta = tope - hay.kcal;
   return h('section', { class: 'tarjeta' }, h('h2', {}, 'Energía de hoy'),
     h('p', { class: 'vasos' }, `${num(hay.kcal)} kcal`),
     tope ? [
       h('progress', { max: tope, value: Math.min(hay.kcal, tope), 'aria-label': 'Calorías consumidas respecto del objetivo' }),
       h('p', {}, h('strong', {}, falta > 0 ? `Te faltan unas ${num(falta)} kcal` : `Ya llegaste (${num(-falta)} kcal sobre lo estimado)`), ` de ${num(tope)} kcal.`),
-      h('p', {}, `Proteína: ${hay.prot} de ${Math.round(perfil.peso * (bajando(estado, perfil) ? 2 : 1.6))} g · Carbohidratos: ${hay.carb} de ${Math.round(perfil.peso * estado.nutricion.carbos[tipo][0])} a ${Math.round(perfil.peso * estado.nutricion.carbos[tipo][1])} g`)
+      h('p', {}, `Proteína: ${hay.prot} de ${o.prot} g · Carbohidratos: ${hay.carb} de ${o.carb} g`)
     ] : h('p', {}, 'Para saber cuánto te falta, anota sexo, peso y estatura en Ajustes.'),
     h('p', { class: 'nota' }, `Cifras aproximadas (pueden variar 15 % o más), ${conDeficit(estado, tipo) ? 'para bajar de forma gradual' : 'para mantener el peso'}. No cuenta lo que no anotes.`));
 }
@@ -228,12 +319,21 @@ function tarjetaEnergia(estado, tipo, adulto) {
 function tarjetaAyuno(estado, tipo, adulto) {
   const perfil = perfilDe(estado), a = estado.nutricion.ayuno[perfil.ayuno];
   if (!a || !adulto || perfil.cuidado) return null;
-  const toca = a.dias.includes(tipo);
+  const impide = sinAyuno(perfil);
+  const trasPartido = P.distancias(estado, P.hoy()).desde === 1;
+  const toca = !impide && !trasPartido && a.dias.includes(tipo);
   return h('section', { class: toca ? 'tarjeta' : 'tarjeta atencion' },
     h('h2', {}, `Ayuno ${a.nombre}`),
-    h('p', {}, toca ? `Hoy puedes comer ${a.horario}. Junta las comidas en ese horario sin comer menos en total.`
-      : 'Hoy no hagas ayuno: come a tus horarios normales.'),
+    h('p', {}, impide || (toca ? `Hoy puedes comer ${a.horario}. Junta las comidas en ese horario sin comer menos en total.`
+      : trasPartido ? 'Ayer hubo partido: hoy come a tus horarios normales para recuperarte.' : 'Hoy no hagas ayuno: come a tus horarios normales.')),
     toca && h('p', { class: 'nota' }, 'Si te sientes débil, mareado o rindes menos, déjalo.'));
+}
+
+// Motivo por el que no corresponde ofrecer ayuno, o nada si se puede.
+function sinAyuno(p) {
+  const imc = imcDe(p);
+  if (!imc) return 'Anota peso y estatura en Ajustes antes de usar el ayuno.';
+  return imc <= IMC_PISO ? 'Con tu peso actual no se recomienda hacer ayuno.' : null;
 }
 
 function tarjetaBebidas(estado, tipo, adulto) {
@@ -367,7 +467,7 @@ function vistaMios(estado) {
     h('section', { class: 'tarjeta' }, h('h2', {}, 'Ayuno y creatina'),
       !adulto ? h('p', {}, 'Disponibles solo para mayores de 18 años. Antes de eso, consulta a un médico o nutricionista.') : [
         casilla('He tenido problemas con la alimentación', perfil.cuidado, si => cambiar({ cuidado: si, ayuno: si ? 'no' : perfil.ayuno })),
-        perfil.cuidado ? h('p', {}, 'No se ofrece ayuno. Conversa tu alimentación con un profesional.') : [
+        perfil.cuidado || sinAyuno(perfil) ? h('p', {}, perfil.cuidado ? 'No se ofrece ayuno. Conversa tu alimentación con un profesional.' : sinAyuno(perfil)) : [
           h('label', { for: 'ayuno' }, 'Ayuno intermitente'),
           (() => {
             const s = h('select', { id: 'ayuno', onchange: e => cambiar({ ayuno: e.target.value }) },

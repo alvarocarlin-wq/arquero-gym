@@ -989,53 +989,26 @@
    }
   ]
  },
- "porciones": {
-  "descanso": {
-   "carbo": "1 puño",
-   "proteina": "1 palma",
-   "verdura": "2 puños"
-  },
-  "gimnasio": {
-   "carbo": "2 puños",
-   "proteina": "1 palma",
-   "verdura": "1 a 2 puños"
-  },
-  "cancha": {
-   "carbo": "2 puños",
-   "proteina": "1 palma",
-   "verdura": "1 a 2 puños"
-  },
-  "vispera": {
-   "carbo": "2 a 3 puños",
-   "proteina": "1 palma",
-   "verdura": "1 puño"
-  },
-  "partido": {
-   "carbo": "2 a 3 puños",
-   "proteina": "1 palma",
-   "verdura": "1 puño"
-  }
- },
  "carbos": {
   "descanso": [
    3,
-   5
+   4
   ],
   "gimnasio": [
-   5,
-   7
+   3.5,
+   5
   ],
   "cancha": [
-   5,
-   7
+   4,
+   6
   ],
   "vispera": [
-   6,
-   8
+   5,
+   6
   ],
   "partido": [
-   6,
-   8
+   5,
+   6
   ]
  },
  "ayuno": {
@@ -1132,9 +1105,9 @@
  ],
  "actividad": {
   "descanso": 1.4,
-  "gimnasio": 1.6,
-  "cancha": 1.75,
-  "vispera": 1.6,
-  "partido": 1.9
+  "gimnasio": 1.5,
+  "cancha": 1.6,
+  "vispera": 1.5,
+  "partido": 1.7
  }
 }
