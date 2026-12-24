@@ -1,92 +1,789 @@
 {
-  "aviso": "Orientaciones generales para deportistas, no una dieta personal. Si hay alergias, enfermedades, dudas de peso o el arquero es menor de edad, consulta a un nutricionista. No uses suplementos sin indicación profesional.",
-  "diario": [
-    "Desayuné",
-    "Comí fruta o verdura 3 veces o más",
-    "Proteína en cada comida principal",
-    "Colación antes o después de entrenar",
-    "Dormí 8 horas o más"
-  ],
-  "plato": [
-    {
-      "titulo": "Carbohidratos",
-      "texto": "Arroz, fideos, papas, pan, avena, legumbres. Son el combustible: más cuando hay partido o entrenamiento."
-    },
-    {
-      "titulo": "Proteínas",
-      "texto": "Huevo, pollo, pescado, carne, lácteos, legumbres. En cada comida, para recuperar."
-    },
-    {
-      "titulo": "Frutas y verduras",
-      "texto": "De varios colores, todos los días."
-    },
-    {
-      "titulo": "Grasas saludables",
-      "texto": "Palta, frutos secos, aceite de oliva, en poca cantidad."
-    }
-  ],
-  "dias": {
-    "partido": {
-      "nombre": "Día de partido",
-      "consejos": [
-        "Comida principal 3 a 4 horas antes: rica en carbohidratos, poca grasa y fibra",
-        "1 a 2 horas antes: colación liviana si tienes hambre",
-        "Toma agua durante el día y en el entretiempo",
-        "Al terminar: carbohidratos y proteína"
-      ],
-      "ejemplos": [
-        "Antes: arroz o fideos con pollo y salsa suave",
-        "Colación: plátano o pan con mermelada",
-        "Después: sándwich de huevo o pollo y un yogur"
-      ]
-    },
-    "vispera": {
-      "nombre": "Víspera de partido",
-      "consejos": [
-        "Incluye carbohidratos en todas las comidas",
-        "Come lo que ya conoces; no pruebes nada nuevo",
-        "Hidrátate y duerme bien"
-      ],
-      "ejemplos": [
-        "Fideos con salsa de tomate y atún",
-        "Avena con leche y fruta"
-      ]
-    },
-    "gimnasio": {
-      "nombre": "Día de gimnasio",
-      "consejos": [
-        "Colación 1 a 2 horas antes",
-        "Después: proteína y carbohidratos",
-        "Lleva agua y bebe entre series"
-      ],
-      "ejemplos": [
-        "Antes: yogur con avena y fruta",
-        "Después: arroz con huevo o pollo y ensalada"
-      ]
-    },
-    "cancha": {
-      "nombre": "Día de cancha",
-      "consejos": [
-        "Carbohidratos antes de entrenar",
-        "Bebe agua antes, durante y después",
-        "Come una comida completa al terminar"
-      ],
-      "ejemplos": [
-        "Antes: pan con palta o queso y fruta",
-        "Después: legumbres con arroz"
-      ]
-    },
-    "descanso": {
-      "nombre": "Día de descanso",
-      "consejos": [
-        "Mantén los horarios de comida",
-        "Proteína, verduras y algo de carbohidrato",
-        "No te saltes comidas para compensar"
-      ],
-      "ejemplos": [
-        "Pescado con papas y ensalada",
-        "Tortilla de verduras con pan"
-      ]
-    }
+ "aviso": "Orientaciones generales para deportistas, no una dieta personal. Si hay alergias, enfermedades, dudas de peso o es menor de 18 años, consulta a un nutricionista. Con problemas renales o medicamentos, consulta a un médico antes de usar creatina.",
+ "diario": [
+  "Desayuné",
+  "Comí fruta o verdura 3 veces o más",
+  "Proteína en cada comida principal",
+  "Colación antes o después de entrenar",
+  "Dormí 8 horas o más"
+ ],
+ "plato": [
+  {
+   "titulo": "Carbohidratos",
+   "texto": "Arroz, fideos, papas, pan, avena, legumbres. Son el combustible: más cuando hay partido o entrenamiento."
+  },
+  {
+   "titulo": "Proteínas",
+   "texto": "Huevo, pollo, pescado, carne, lácteos, legumbres. En cada comida, para recuperar."
+  },
+  {
+   "titulo": "Frutas y verduras",
+   "texto": "De varios colores, todos los días."
+  },
+  {
+   "titulo": "Grasas saludables",
+   "texto": "Palta, frutos secos, aceite de oliva, en poca cantidad."
   }
+ ],
+ "dias": {
+  "partido": {
+   "nombre": "Día de partido",
+   "consejos": [
+    "Comida principal 3 a 4 horas antes: rica en carbohidratos, poca grasa y fibra",
+    "1 a 2 horas antes: colación liviana si tienes hambre",
+    "Toma agua durante el día y en el entretiempo",
+    "Al terminar: carbohidratos y proteína"
+   ],
+   "ejemplos": [
+    "Antes: arroz o fideos con pollo y salsa suave",
+    "Colación: plátano o pan con mermelada",
+    "Después: sándwich de huevo o pollo y un yogur"
+   ]
+  },
+  "vispera": {
+   "nombre": "Víspera de partido",
+   "consejos": [
+    "Incluye carbohidratos en todas las comidas",
+    "Come lo que ya conoces; no pruebes nada nuevo",
+    "Hidrátate y duerme bien"
+   ],
+   "ejemplos": [
+    "Fideos con salsa de tomate y atún",
+    "Avena con leche y fruta"
+   ]
+  },
+  "gimnasio": {
+   "nombre": "Día de gimnasio",
+   "consejos": [
+    "Colación 1 a 2 horas antes",
+    "Después: proteína y carbohidratos",
+    "Lleva agua y bebe entre series"
+   ],
+   "ejemplos": [
+    "Antes: yogur con avena y fruta",
+    "Después: arroz con huevo o pollo y ensalada"
+   ]
+  },
+  "cancha": {
+   "nombre": "Día de cancha",
+   "consejos": [
+    "Carbohidratos antes de entrenar",
+    "Bebe agua antes, durante y después",
+    "Come una comida completa al terminar"
+   ],
+   "ejemplos": [
+    "Antes: pan con palta o queso y fruta",
+    "Después: legumbres con arroz"
+   ]
+  },
+  "descanso": {
+   "nombre": "Día de descanso",
+   "consejos": [
+    "Mantén los horarios de comida",
+    "Proteína, verduras y algo de carbohidrato",
+    "No te saltes comidas para compensar"
+   ],
+   "ejemplos": [
+    "Pescado con papas y ensalada",
+    "Tortilla de verduras con pan"
+   ]
+  }
+ },
+ "grupos": {
+  "verdura": "Verduras",
+  "fruta": "Frutas",
+  "proteina": "Proteínas",
+  "carbo": "Carbohidratos",
+  "extra": "Otros"
+ },
+ "alergias": {
+  "lacteos": "Lácteos",
+  "gluten": "Gluten",
+  "huevo": "Huevo",
+  "pescado": "Pescado",
+  "frutos": "Frutos secos"
+ },
+ "alimentos": [
+  {
+   "id": "tomate",
+   "nombre": "Tomate",
+   "grupo": "verdura",
+   "crudo": true
+  },
+  {
+   "id": "lechuga",
+   "nombre": "Lechuga",
+   "grupo": "verdura",
+   "crudo": true
+  },
+  {
+   "id": "pepino",
+   "nombre": "Pepino",
+   "grupo": "verdura",
+   "crudo": true
+  },
+  {
+   "id": "zanahoria",
+   "nombre": "Zanahoria",
+   "grupo": "verdura"
+  },
+  {
+   "id": "poroto_verde",
+   "nombre": "Porotos verdes",
+   "grupo": "verdura"
+  },
+  {
+   "id": "zapallo_it",
+   "nombre": "Zapallo italiano",
+   "grupo": "verdura"
+  },
+  {
+   "id": "choclo",
+   "nombre": "Choclo",
+   "grupo": "verdura"
+  },
+  {
+   "id": "brocoli",
+   "nombre": "Brócoli",
+   "grupo": "verdura"
+  },
+  {
+   "id": "platano",
+   "nombre": "Plátano",
+   "grupo": "fruta"
+  },
+  {
+   "id": "sandia",
+   "nombre": "Sandía",
+   "grupo": "fruta"
+  },
+  {
+   "id": "melon",
+   "nombre": "Melón",
+   "grupo": "fruta"
+  },
+  {
+   "id": "durazno",
+   "nombre": "Durazno",
+   "grupo": "fruta"
+  },
+  {
+   "id": "damasco",
+   "nombre": "Damasco",
+   "grupo": "fruta"
+  },
+  {
+   "id": "frutilla",
+   "nombre": "Frutillas",
+   "grupo": "fruta"
+  },
+  {
+   "id": "manzana",
+   "nombre": "Manzana",
+   "grupo": "fruta"
+  },
+  {
+   "id": "naranja",
+   "nombre": "Naranja",
+   "grupo": "fruta"
+  },
+  {
+   "id": "pollo",
+   "nombre": "Pollo",
+   "grupo": "proteina"
+  },
+  {
+   "id": "huevo",
+   "nombre": "Huevo",
+   "grupo": "proteina",
+   "alergia": [
+    "huevo"
+   ]
+  },
+  {
+   "id": "atun",
+   "nombre": "Atún",
+   "grupo": "proteina",
+   "alergia": [
+    "pescado"
+   ]
+  },
+  {
+   "id": "pescado",
+   "nombre": "Pescado",
+   "grupo": "proteina",
+   "alergia": [
+    "pescado"
+   ]
+  },
+  {
+   "id": "carne",
+   "nombre": "Carne magra",
+   "grupo": "proteina"
+  },
+  {
+   "id": "pavo",
+   "nombre": "Pavo",
+   "grupo": "proteina"
+  },
+  {
+   "id": "lentejas",
+   "nombre": "Lentejas",
+   "grupo": "proteina"
+  },
+  {
+   "id": "porotos",
+   "nombre": "Porotos",
+   "grupo": "proteina"
+  },
+  {
+   "id": "yogur",
+   "nombre": "Yogur",
+   "grupo": "proteina",
+   "alergia": [
+    "lacteos"
+   ]
+  },
+  {
+   "id": "leche",
+   "nombre": "Leche",
+   "grupo": "proteina",
+   "alergia": [
+    "lacteos"
+   ]
+  },
+  {
+   "id": "quesillo",
+   "nombre": "Quesillo",
+   "grupo": "proteina",
+   "alergia": [
+    "lacteos"
+   ]
+  },
+  {
+   "id": "arroz",
+   "nombre": "Arroz",
+   "grupo": "carbo"
+  },
+  {
+   "id": "pasta",
+   "nombre": "Pasta o tallarines",
+   "grupo": "carbo",
+   "alergia": [
+    "gluten"
+   ]
+  },
+  {
+   "id": "papa",
+   "nombre": "Papas",
+   "grupo": "carbo"
+  },
+  {
+   "id": "pan",
+   "nombre": "Pan",
+   "grupo": "carbo",
+   "alergia": [
+    "gluten"
+   ]
+  },
+  {
+   "id": "avena",
+   "nombre": "Avena",
+   "grupo": "carbo",
+   "alergia": [
+    "gluten"
+   ]
+  },
+  {
+   "id": "quinoa",
+   "nombre": "Quinoa",
+   "grupo": "carbo"
+  },
+  {
+   "id": "palta",
+   "nombre": "Palta",
+   "grupo": "extra"
+  },
+  {
+   "id": "nueces",
+   "nombre": "Nueces o frutos secos",
+   "grupo": "extra",
+   "alergia": [
+    "frutos"
+   ]
+  },
+  {
+   "id": "mermelada",
+   "nombre": "Mermelada",
+   "grupo": "extra"
+  },
+  {
+   "id": "miel",
+   "nombre": "Miel",
+   "grupo": "extra"
+  },
+  {
+   "id": "salsa",
+   "nombre": "Salsa de tomate",
+   "grupo": "extra"
+  }
+ ],
+ "platos": [
+  {
+   "id": "d_avena",
+   "comida": "d",
+   "texto": "Avena con leche, {f} y nueces",
+   "usa": [
+    "avena",
+    "leche",
+    "nueces",
+    "{f}"
+   ]
+  },
+  {
+   "id": "d_panhuevo",
+   "comida": "d",
+   "texto": "Pan con huevo y {f}",
+   "usa": [
+    "pan",
+    "huevo",
+    "{f}"
+   ]
+  },
+  {
+   "id": "d_yogur",
+   "comida": "d",
+   "texto": "Yogur, avena y {f}",
+   "usa": [
+    "yogur",
+    "avena",
+    "{f}"
+   ]
+  },
+  {
+   "id": "d_palta",
+   "comida": "d",
+   "texto": "Pan con palta y huevo",
+   "usa": [
+    "pan",
+    "palta",
+    "huevo"
+   ]
+  },
+  {
+   "id": "d_miel",
+   "comida": "d",
+   "texto": "Avena con leche y miel",
+   "usa": [
+    "avena",
+    "leche",
+    "miel"
+   ]
+  },
+  {
+   "id": "d_partido",
+   "comida": "d",
+   "texto": "Pan con mermelada, huevo y {f}",
+   "usa": [
+    "pan",
+    "mermelada",
+    "huevo",
+    "{f}"
+   ]
+  },
+  {
+   "id": "d_huevos",
+   "comida": "d",
+   "texto": "Huevos, pan y {f}",
+   "usa": [
+    "huevo",
+    "pan",
+    "{f}"
+   ]
+  },
+  {
+   "id": "d_quesillo",
+   "comida": "d",
+   "texto": "Pan con quesillo y {f}",
+   "usa": [
+    "pan",
+    "quesillo",
+    "{f}"
+   ]
+  },
+  {
+   "id": "a_pollo",
+   "comida": "a",
+   "texto": "Pollo con arroz y ensalada de {v}",
+   "usa": [
+    "pollo",
+    "arroz",
+    "{v}"
+   ]
+  },
+  {
+   "id": "a_lentejas",
+   "comida": "a",
+   "texto": "Lentejas con arroz y ensalada de {v}",
+   "usa": [
+    "lentejas",
+    "arroz",
+    "{v}"
+   ],
+   "pesado": true
+  },
+  {
+   "id": "a_tallarin",
+   "comida": "a",
+   "texto": "Tallarines con carne y salsa de tomate",
+   "usa": [
+    "pasta",
+    "carne",
+    "salsa"
+   ]
+  },
+  {
+   "id": "a_cazuela",
+   "comida": "a",
+   "texto": "Cazuela de pollo con papas y {k}",
+   "usa": [
+    "pollo",
+    "papa",
+    "{k}"
+   ]
+  },
+  {
+   "id": "a_tallpollo",
+   "comida": "a",
+   "texto": "Tallarines con pollo y salsa de tomate",
+   "usa": [
+    "pasta",
+    "pollo",
+    "salsa"
+   ]
+  },
+  {
+   "id": "a_arrozpollo",
+   "comida": "a",
+   "texto": "Arroz con pollo y un poco de {v}",
+   "usa": [
+    "arroz",
+    "pollo",
+    "{v}"
+   ]
+  },
+  {
+   "id": "a_porotos",
+   "comida": "a",
+   "texto": "Porotos con choclo y ensalada de {v}",
+   "usa": [
+    "porotos",
+    "choclo",
+    "{v}"
+   ],
+   "pesado": true
+  },
+  {
+   "id": "a_pavo",
+   "comida": "a",
+   "texto": "Pavo con papas y {v}",
+   "usa": [
+    "pavo",
+    "papa",
+    "{v}"
+   ]
+  },
+  {
+   "id": "c_yogur",
+   "comida": "c",
+   "texto": "Yogur con {f}",
+   "usa": [
+    "yogur",
+    "{f}"
+   ]
+  },
+  {
+   "id": "c_quesillo",
+   "comida": "c",
+   "texto": "Pan con quesillo y {f}",
+   "usa": [
+    "pan",
+    "quesillo",
+    "{f}"
+   ]
+  },
+  {
+   "id": "c_leche",
+   "comida": "c",
+   "texto": "Leche y {f}",
+   "usa": [
+    "leche",
+    "{f}"
+   ]
+  },
+  {
+   "id": "c_pavo",
+   "comida": "c",
+   "texto": "{f} y sándwich de pavo",
+   "usa": [
+    "pan",
+    "pavo",
+    "{f}"
+   ]
+  },
+  {
+   "id": "c_mermelada",
+   "comida": "c",
+   "texto": "Pan con mermelada y yogur",
+   "usa": [
+    "pan",
+    "mermelada",
+    "yogur"
+   ]
+  },
+  {
+   "id": "c_partido",
+   "comida": "c",
+   "texto": "{f} antes; yogur y pan después",
+   "usa": [
+    "yogur",
+    "pan",
+    "{f}"
+   ]
+  },
+  {
+   "id": "c_nueces",
+   "comida": "c",
+   "texto": "Un puñado de frutos secos y {f}",
+   "usa": [
+    "nueces",
+    "{f}"
+   ]
+  },
+  {
+   "id": "c_fruta",
+   "comida": "c",
+   "texto": "Pan con mermelada y {f}",
+   "usa": [
+    "pan",
+    "mermelada",
+    "{f}"
+   ]
+  },
+  {
+   "id": "n_tortilla",
+   "comida": "n",
+   "texto": "Tortilla de {k} y pan",
+   "usa": [
+    "huevo",
+    "pan",
+    "{k}"
+   ]
+  },
+  {
+   "id": "n_pescado",
+   "comida": "n",
+   "texto": "Pescado con papas y {v}",
+   "usa": [
+    "pescado",
+    "papa",
+    "{v}"
+   ]
+  },
+  {
+   "id": "n_quinoa",
+   "comida": "n",
+   "texto": "Pollo con quinoa y {v}",
+   "usa": [
+    "pollo",
+    "quinoa",
+    "{v}"
+   ]
+  },
+  {
+   "id": "n_atun",
+   "comida": "n",
+   "texto": "Arroz con atún y ensalada de {v}",
+   "usa": [
+    "arroz",
+    "atun",
+    "{v}"
+   ]
+  },
+  {
+   "id": "n_vispera",
+   "comida": "n",
+   "texto": "Arroz con pescado y un poco de {v}",
+   "usa": [
+    "arroz",
+    "pescado",
+    "{v}"
+   ]
+  },
+  {
+   "id": "n_pasta",
+   "comida": "n",
+   "texto": "Pasta con carne magra y ensalada de {v}",
+   "usa": [
+    "pasta",
+    "carne",
+    "{v}"
+   ]
+  },
+  {
+   "id": "n_sopa",
+   "comida": "n",
+   "texto": "Sopa de {k} con pollo y pan",
+   "usa": [
+    "pollo",
+    "pan",
+    "{k}"
+   ]
+  },
+  {
+   "id": "n_pavo",
+   "comida": "n",
+   "texto": "Arroz con pavo y {v}",
+   "usa": [
+    "arroz",
+    "pavo",
+    "{v}"
+   ]
+  }
+ ],
+ "menu": {
+  "gimnasio": [
+   {
+    "d": "d_avena",
+    "a": "a_pollo",
+    "c": "c_yogur",
+    "n": "n_tortilla"
+   },
+   {
+    "d": "d_yogur",
+    "a": "a_tallarin",
+    "c": "c_leche",
+    "n": "n_quinoa"
+   }
+  ],
+  "cancha": [
+   {
+    "d": "d_panhuevo",
+    "a": "a_lentejas",
+    "c": "c_quesillo",
+    "n": "n_pescado"
+   },
+   {
+    "d": "d_palta",
+    "a": "a_cazuela",
+    "c": "c_pavo",
+    "n": "n_atun"
+   }
+  ],
+  "vispera": [
+   {
+    "d": "d_miel",
+    "a": "a_tallpollo",
+    "c": "c_mermelada",
+    "n": "n_vispera"
+   }
+  ],
+  "partido": [
+   {
+    "d": "d_partido",
+    "a": "a_arrozpollo",
+    "c": "c_partido",
+    "n": "n_pasta"
+   }
+  ],
+  "descanso": [
+   {
+    "d": "d_huevos",
+    "a": "a_porotos",
+    "c": "c_nueces",
+    "n": "n_sopa"
+   },
+   {
+    "d": "d_quesillo",
+    "a": "a_pavo",
+    "c": "c_fruta",
+    "n": "n_pavo"
+   }
+  ]
+ },
+ "porciones": {
+  "descanso": {
+   "carbo": "1 puño",
+   "proteina": "1 palma",
+   "verdura": "2 puños"
+  },
+  "gimnasio": {
+   "carbo": "2 puños",
+   "proteina": "1 palma",
+   "verdura": "1 a 2 puños"
+  },
+  "cancha": {
+   "carbo": "2 puños",
+   "proteina": "1 palma",
+   "verdura": "1 a 2 puños"
+  },
+  "vispera": {
+   "carbo": "2 a 3 puños",
+   "proteina": "1 palma",
+   "verdura": "1 puño"
+  },
+  "partido": {
+   "carbo": "2 a 3 puños",
+   "proteina": "1 palma",
+   "verdura": "1 puño"
+  }
+ },
+ "carbos": {
+  "descanso": [
+   3,
+   5
+  ],
+  "gimnasio": [
+   5,
+   7
+  ],
+  "cancha": [
+   5,
+   7
+  ],
+  "vispera": [
+   6,
+   8
+  ],
+  "partido": [
+   6,
+   8
+  ]
+ },
+ "ayuno": {
+  "12": {
+   "nombre": "12:12",
+   "horario": "de 8:00 a 20:00",
+   "dias": [
+    "descanso",
+    "gimnasio",
+    "cancha"
+   ]
+  },
+  "14": {
+   "nombre": "14:10",
+   "horario": "de 10:00 a 20:00",
+   "dias": [
+    "descanso",
+    "gimnasio"
+   ]
+  },
+  "16": {
+   "nombre": "16:8",
+   "horario": "de 12:00 a 20:00",
+   "dias": [
+    "descanso"
+   ]
+  }
+ }
 }

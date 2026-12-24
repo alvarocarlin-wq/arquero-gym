@@ -17,7 +17,7 @@ export const ajustesIniciales = () => ({
 });
 
 const estado = {
-  prog: null, nutricion: null, comida: {}, ajustes: null, semanas: {}, sesiones: [], saltos: [], activa: null,
+  prog: null, nutricion: null, comida: {}, comidaPerfil: null, ajustes: null, semanas: {}, sesiones: [], saltos: [], activa: null,
 
   async cargar() {
     const kv = Object.fromEntries((await db.todos('kv')).map(r => [r.k, r.v]));
@@ -26,6 +26,7 @@ const estado = {
     if (!kv.ajustes) await this.guardarAjustes();
     this.activa = kv.activa || null;
     this.comida = Object.fromEntries(Object.entries(kv).filter(([k]) => k.startsWith('comida-')));
+    this.comidaPerfil = kv['perfil-comida'] || null;
     this.semanas = Object.fromEntries((await db.todos('semanas')).map(s => [s.lunes, s]));
     this.sesiones = await db.todos('sesiones');
     this.saltos = (await db.todos('saltos')).sort((a, b) => a.fecha.localeCompare(b.fecha));
