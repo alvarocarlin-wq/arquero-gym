@@ -140,7 +140,7 @@ function tabla(datos, unidad) {
 }
 
 // Gráfico de línea de una sola serie, con detalle al tocar un punto.
-function grafico(datos, unidad) {
+export function grafico(datos, unidad) {
   const W = 340, H = 200, iz = 40, de = 16, ar = 22, ab = 28;
   const valores = datos.map(d => d.v);
   const paso = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100].find(p => (Math.max(...valores) - Math.min(...valores)) / p <= 3) || 100;

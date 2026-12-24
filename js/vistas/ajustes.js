@@ -1,4 +1,6 @@
 import { borrarVideos } from '../video.js';
+import { seccionCuerpo } from '../cuerpo.js';
+import { perfilDe, guardarPerfil } from './comida.js';
 import * as db from '../db.js';
 import * as P from '../plan.js';
 import { h, aviso, confirmar, sonar, vibrar, prepararAudio } from '../ui.js';
@@ -40,6 +42,7 @@ export function ajustesVista(estado) {
       h('fieldset', {}, h('legend', {}, 'Lesiones o molestias'),
         casillas(Object.entries(estado.prog.lesiones).map(([k, l]) => [k, l.nombre]), p.lesiones, (v, si) => { p.lesiones = alternar(p.lesiones, v, si); })),
       p.lesiones.length > 0 && h('p', { class: 'nota aviso-lesion' }, 'La app quita o cambia ejercicios, pero no reemplaza la evaluación de un médico o kinesiólogo.')),
+    seccionCuerpo(estado, perfilDe(estado), v => guardarPerfil(estado, v)),
     h('section', { class: 'tarjeta' }, h('h2', {}, 'Programa'),
       campo('inicio', 'Fecha de inicio', h('input', { id: 'inicio', type: 'date', value: a.fechaInicio, onchange: e => e.target.value && cambiar(() => { a.fechaInicio = e.target.value; }) })),
       h('fieldset', {}, h('legend', {}, 'Días de entrenamiento en gimnasio'),

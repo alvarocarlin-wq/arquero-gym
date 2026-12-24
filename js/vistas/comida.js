@@ -1,6 +1,7 @@
 import * as db from '../db.js';
 import * as P from '../plan.js';
 import { h, num, aviso } from '../ui.js';
+import { bajando, DEFICIT } from '../cuerpo.js';
 
 const COMIDAS = { d: 'Desayuno', a: 'Almuerzo', c: 'Colación', n: 'Cena' };
 const PESTANAS = { hoy: 'Hoy', semana: 'Semana', compras: 'Compras', mios: 'Mis alimentos' };
@@ -15,9 +16,9 @@ export function tipoDe(estado, f) {
   return d.gym || d.sesion || d.hechas.length ? 'gimnasio' : 'descanso';
 }
 
-const PERFIL = { peso: null, estatura: null, alergias: [], fuera: [], propios: [], ayuno: 'no', cuidado: false, creatina: false, pesos: [], bebidas: [], sexo: '' };
-const perfilDe = estado => ({ ...PERFIL, ...estado.comidaPerfil });
-const guardarPerfil = async (estado, p) => {
+const PERFIL = { peso: null, estatura: null, alergias: [], fuera: [], propios: [], ayuno: 'no', cuidado: false, creatina: false, pesos: [], bebidas: [], sexo: '', cintura: null, objetivo: 'mantener', meta: null };
+export const perfilDe = estado => ({ ...PERFIL, ...estado.comidaPerfil });
+export const guardarPerfil = async (estado, p) => {
   estado.comidaPerfil = p;
   await db.guardar('kv', { k: 'perfil-comida', v: p });
   estado.pintar();
@@ -136,8 +137,8 @@ function vistaHoy(estado) {
     h('p', { class: 'nota' }, `Comidas libres esta semana: ${libresSemana(estado, hoy)}. Lo recomendable son 1 o 2, sin compensar después.`)),
     h('section', { class: 'tarjeta' }, h('h2', {}, 'Cuánto servir'),
       h('ul', {}, h('li', {}, `Arroz, pasta o papas: ${por.carbo}`), h('li', {}, `Carne, pescado o huevo: ${por.proteina}`), h('li', {}, `Verduras: ${por.verdura}`)),
-      perfil.peso ? h('p', {}, h('strong', {}, `En todo el día: unos ${Math.round(perfil.peso * 1.6)} g de proteína y ${Math.round(perfil.peso * n.carbos[tipo][0])} a ${Math.round(perfil.peso * n.carbos[tipo][1])} g de carbohidratos.`))
-        : h('p', { class: 'nota' }, 'Anota tu peso en «Mis alimentos» para ver los gramos del día.')),
+      perfil.peso ? h('p', {}, h('strong', {}, `En todo el día: unos ${Math.round(perfil.peso * (bajando(estado, perfil) ? 2 : 1.6))} g de proteína y ${Math.round(perfil.peso * n.carbos[tipo][0])} a ${Math.round(perfil.peso * n.carbos[tipo][1])} g de carbohidratos.`))
+        : h('p', { class: 'nota' }, 'Anota tu peso en Ajustes para ver los gramos del día.')),
     h('section', { class: 'tarjeta' }, h('h2', {}, dia.nombre), h('ul', {}, dia.consejos.map(c => h('li', {}, c)))),
     tarjetaBebidas(estado, tipo, adulto),
     h('section', { class: 'tarjeta' }, h('h2', {}, 'Mis hábitos de hoy'),
@@ -196,12 +197,17 @@ export function consumo(estado, f) {
   return total;
 }
 
-// Mifflin-St Jeor por un factor según el día. Es una estimación para mantener el peso.
+// La víspera y el día de partido no se recorta.
+const conDeficit = (estado, tipo) => bajando(estado, perfilDe(estado)) && tipo !== 'vispera' && tipo !== 'partido';
+
+// Mifflin-St Jeor por un factor según el día. Es una estimación.
 function meta(estado, tipo) {
   const p = perfilDe(estado), edad = estado.ajustes.perfil.edad;
   if (!p.peso || !p.estatura || !p.sexo) return null;
   const basal = 10 * p.peso + 6.25 * p.estatura - 5 * edad + (p.sexo === 'h' ? 5 : -161);
-  return Math.round(basal * estado.nutricion.actividad[tipo] / 50) * 50;
+  const mantener = basal * estado.nutricion.actividad[tipo];
+  const kcal = conDeficit(estado, tipo) ? Math.max(basal, mantener - DEFICIT) : mantener;
+  return Math.round(kcal / 50) * 50;
 }
 
 function tarjetaEnergia(estado, tipo, adulto) {
@@ -214,9 +220,9 @@ function tarjetaEnergia(estado, tipo, adulto) {
     tope ? [
       h('progress', { max: tope, value: Math.min(hay.kcal, tope), 'aria-label': 'Calorías consumidas respecto del objetivo' }),
       h('p', {}, h('strong', {}, falta > 0 ? `Te faltan unas ${num(falta)} kcal` : `Ya llegaste (${num(-falta)} kcal sobre lo estimado)`), ` de ${num(tope)} kcal.`),
-      h('p', {}, `Proteína: ${hay.prot} de ${Math.round(perfil.peso * 1.6)} g · Carbohidratos: ${hay.carb} de ${Math.round(perfil.peso * estado.nutricion.carbos[tipo][0])} a ${Math.round(perfil.peso * estado.nutricion.carbos[tipo][1])} g`)
-    ] : h('p', {}, 'Para saber cuánto te falta, anota sexo, peso y estatura en «Mis alimentos».'),
-    h('p', { class: 'nota' }, 'Cifras aproximadas (pueden variar 15 % o más) para mantener el peso, no para bajarlo. No cuenta lo que no anotes.'));
+      h('p', {}, `Proteína: ${hay.prot} de ${Math.round(perfil.peso * (bajando(estado, perfil) ? 2 : 1.6))} g · Carbohidratos: ${hay.carb} de ${Math.round(perfil.peso * estado.nutricion.carbos[tipo][0])} a ${Math.round(perfil.peso * estado.nutricion.carbos[tipo][1])} g`)
+    ] : h('p', {}, 'Para saber cuánto te falta, anota sexo, peso y estatura en Ajustes.'),
+    h('p', { class: 'nota' }, `Cifras aproximadas (pueden variar 15 % o más), ${conDeficit(estado, tipo) ? 'para bajar de forma gradual' : 'para mantener el peso'}. No cuenta lo que no anotes.`));
 }
 
 function tarjetaAyuno(estado, tipo, adulto) {
@@ -334,28 +340,9 @@ function vistaMios(estado) {
     Object.entries(n.grupos).filter(([g]) => g !== 'extra').map(([g, t]) => h('option', { value: g }, t)));
 
   const kcal = h('input', { type: 'number', id: 'nuevo-kcal', min: 0, max: 1500, inputmode: 'numeric' });
-  const peso = h('input', { type: 'number', id: 'peso', min: 30, max: 200, step: '0.1', inputmode: 'decimal', value: perfil.peso ?? '' });
-  const estatura = h('input', { type: 'number', id: 'estatura', min: 120, max: 230, inputmode: 'numeric', value: perfil.estatura ?? '' });
-  const sexo = h('select', { id: 'sexo' }, h('option', { value: '' }, 'Sin indicar'), h('option', { value: 'h' }, 'Hombre'), h('option', { value: 'm' }, 'Mujer'));
-  sexo.value = perfil.sexo;
-  const primero = perfil.pesos[0], ultimo = perfil.pesos[perfil.pesos.length - 1];
-  const imc = adulto && perfil.peso && perfil.estatura ? perfil.peso / (perfil.estatura / 100) ** 2 : null;
 
   return [
-    h('section', { class: 'tarjeta' }, h('h2', {}, 'Peso y estatura'),
-      h('form', { onsubmit: e => {
-        e.preventDefault();
-        const kg = Number(peso.value) || null, cm = Number(estatura.value) || null;
-        const pesos = kg ? [...perfil.pesos.filter(x => x.fecha !== P.hoy()), { fecha: P.hoy(), kg }] : perfil.pesos;
-        cambiar({ peso: kg, estatura: cm, sexo: sexo.value, pesos });
-      } },
-        h('label', { for: 'peso' }, 'Peso (kg)'), peso,
-        h('label', { for: 'estatura' }, 'Estatura (cm)'), estatura,
-        h('label', { for: 'sexo' }, 'Sexo (para calcular calorías)'), sexo,
-        h('button', { class: 'pri', type: 'submit' }, 'Guardar')),
-      imc && h('p', {}, `IMC ${num(Math.round(imc * 10) / 10)}. No distingue músculo de grasa: en deportistas puede salir alto sin que sobre grasa.`),
-      perfil.pesos.length > 1 && h('p', {}, `Desde el ${P.corta(primero.fecha)}: ${ultimo.kg > primero.kg ? '+' : ''}${num(Math.round((ultimo.kg - primero.kg) * 10) / 10)} kg.`),
-      perfil.pesos.length > 0 && h('ul', {}, perfil.pesos.slice(-5).reverse().map(x => h('li', {}, `${P.corta(x.fecha)}: ${num(x.kg)} kg`)))),
+    h('a', { class: 'boton sec', href: '#ajustes' }, 'Peso, evaluación y seguimiento en Ajustes ›'),
     h('section', { class: 'tarjeta' }, h('h2', {}, 'Alergias'),
       h('fieldset', {}, Object.entries(n.alergias).map(([k, t]) => casilla(t, perfil.alergias.includes(k), si => cambiar({ alergias: alternar(perfil.alergias, k, si) })))),
       h('p', { class: 'nota' }, 'Revisa siempre las etiquetas. Los alimentos que agregues tú no se filtran por alergia.')),
