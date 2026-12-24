@@ -3,7 +3,7 @@ import * as P from './plan.js';
 import { describir } from './cancha.js';
 import { h, dialogo, aviso, num } from './ui.js';
 import { bajando } from './cuerpo.js';
-import { tipoDe, objetivos, consumo, perfilDe, alcoholEn } from './vistas/comida.js';
+import { tipoDe, objetivos, consumo, perfilDe, alcoholEn, sinComidasDe } from './vistas/comida.js';
 
 export function textoReporte(estado, dias) {
   const { prog, ajustes: { perfil } } = estado;
@@ -52,6 +52,7 @@ export function textoReporte(estado, dias) {
 }
 
 // ---------- resumen completo, para revisarlo con un asistente de IA
+const COMIDA = { d: 'desayuno', a: 'almuerzo', c: 'colación', e: 'segunda colación', n: 'cena' };
 const pedido = quiereBajar => `Eres mi ayudante de entrenamiento y alimentación. Soy arquero de fútbol.
 Con los datos de abajo, responde en español y en menos de 300 palabras:
 1. Qué estoy haciendo bien.
@@ -79,6 +80,7 @@ export function resumenParaIA(estado, dias = 7) {
     cifras && pesajes.length > 1 && `Pesajes: ${pesajes.join(', ')}`,
     cifras && n.ayuno[perfil.ayuno] && `Ayuno intermitente: ${n.ayuno[perfil.ayuno].nombre}`,
     adulto && perfil.creatina && 'Tomo creatina',
+    sinComidasDe(estado).length && `No suelo tomar: ${sinComidasDe(estado).map(c => COMIDA[c]).join(', ')}`,
     perfil.alergias?.length && `Alergias: ${perfil.alergias.map(a => n.alergias[a]).join(', ')}`
   ].filter(Boolean);
   const lineas = [pedido(quiereBajar)];
@@ -96,11 +98,13 @@ export function resumenParaIA(estado, dias = 7) {
     const libres = m?.libres?.length || 0;
     const alimentos = [...n.alimentos, ...(perfil.propios || [])];
     const comido = Object.values(m?.comido || {}).flatMap(c => Object.entries(c)).map(([id, v]) => `${alimentos.find(a => a.id === id)?.nombre || id} x${v}`);
-    if (!texto && !tomado.length && !libres && !comido.length) continue;
+    const saltadas = (m?.saltadas || []).map(c => COMIDA[c]);
+    if (!texto && !tomado.length && !libres && !comido.length && !saltadas.length) continue;
     const tipo = tipoDe(estado, f), o = cifras ? objetivos(estado, tipo) : null;
     lineas.push(`${P.DIAS[P.diaSemana(f)]} ${P.corta(f)} (${n.dias[tipo].nombre.toLowerCase()}${o?.kcal ? `; meta aprox. ${o.kcal} kcal y ${o.prot} g de proteína` : ''}):`);
     if (texto) lineas.push(`  ${texto.replace(/\n+/g, '\n  ')}`);
     if (comido.length) lineas.push(`  Comí: ${comido.join(', ')}`);
+    if (saltadas.length) lineas.push(`  No comí (a propósito): ${saltadas.join(', ')}`);
     if (comido.length && cifras) {
       const c = consumo(estado, f);
       lineas.push(`  Anotado: unas ${c.kcal} kcal, ${c.prot} g de proteína y ${c.carb} g de carbohidratos`);

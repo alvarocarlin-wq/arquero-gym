@@ -291,7 +291,8 @@
       },
       'Metas: un menor no recibe calorías': () => igual(objetivos(estado({ perfil: { edad: 16 }, cuerpo: { peso: 70, estatura: 175, sexo: 'h' } }), 'gimnasio').kcal, null),
       'Menú: queda a menos de 250 kcal de la meta': () => {
-        for (const cuerpo of [{ peso: 80, estatura: 178, sexo: 'h' }, { peso: 55, estatura: 165, sexo: 'm' }, { peso: 68, estatura: 175, sexo: 'h' }]) {
+        for (const cuerpo of [{ peso: 80, estatura: 178, sexo: 'h' }, { peso: 55, estatura: 165, sexo: 'm' }, { peso: 68, estatura: 175, sexo: 'h' },
+          { peso: 80, estatura: 178, sexo: 'h', sinComidas: ['d'] }, { peso: 55, estatura: 165, sexo: 'm', sinComidas: ['d'] }, { peso: 92, estatura: 188, sexo: 'h', sinComidas: ['d'] }]) {
           const est = estado({ cuerpo });
           let vista;
           est.pintar = () => { vista = document.createElement('div'); vista.append(...comidaVista(est)); };
@@ -326,6 +327,29 @@
         const texto = vista.textContent;
         exigir(texto.indexOf('vaso de agua') > 0 && texto.indexOf('vaso de agua') < texto.indexOf('Mis comidas'), 'orden');
         igual(vista.querySelectorAll('details.plato[open]').length, 1);
+      },
+      'Comida: quien no toma desayuno no lo recibe en el menú ni en sus hábitos': () => {
+        const est = estado({ cuerpo: { peso: 80, estatura: 178, sexo: 'h', sinComidas: ['d'] } });
+        const vista = document.createElement('div');
+        vista.append(...comidaVista(est));
+        const platos = [...vista.querySelectorAll('details.plato')].map(d => d.querySelector('.etiqueta').textContent);
+        exigir(platos[0] === 'DesayunoNo tomo', platos.join());
+        exigir(!vista.textContent.includes('Desayuné'), 'el hábito sigue');
+        exigir(resumenParaIA(est, 7).includes('No suelo tomar: desayuno'), 'falta en el reporte');
+      },
+      'Comida: un menor no puede sacar comidas del día': () => {
+        const est = estado({ perfil: { edad: 16 }, cuerpo: { peso: 70, estatura: 175, sexo: 'h', sinComidas: ['d'] } });
+        const vista = document.createElement('div');
+        vista.append(...comidaVista(est));
+        exigir(!vista.textContent.includes('No tomo') && vista.textContent.includes('Desayuné'));
+      },
+      'Comida: lo que no se comió queda marcado y va en el reporte': () => {
+        const est = estado();
+        est.comida['comida-' + P.hoy()] = { agua: 0, hechos: [], saltadas: ['d'], comido: {} };
+        const vista = document.createElement('div');
+        vista.append(...comidaVista(est));
+        exigir(vista.querySelector('details.plato .etiqueta').textContent === 'DesayunoNo comí', 'no se ve');
+        exigir(resumenParaIA(est, 7).includes('No comí (a propósito): desayuno'), 'falta en el reporte');
       },
       'Cerveza: suma calorías, no suma líquido y cuenta en la semana': () => {
         const est = estado({ cuerpo: { peso: 80, estatura: 178, sexo: 'h' } });

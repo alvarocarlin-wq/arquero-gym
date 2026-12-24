@@ -306,6 +306,9 @@ body:has(.descanso:not([hidden])) .carga-rapida { display: none; }
 .resumen-plato { display: block; min-width: 0; }
 .resumen-plato > span { display: block; }
 .resumen-plato .etiqueta b { margin-left: .6rem; color: var(--tinta); letter-spacing: .02em; }
+.resumen-plato .etiqueta b.pendiente { color: var(--tenue); font-weight: 500; }
+.plato-texto.idea { color: var(--tenue); font-weight: 500; }
+.rapidas { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
 .cifra-energia { font: 800 2.2rem/1 var(--titulos); color: var(--realce); }
 .agua { display: grid; grid-template-columns: 4rem 1fr; gap: .5rem; }
 .agua button { margin: .3rem 0; }

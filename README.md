@@ -76,7 +76,7 @@ La app lo marca como "Ilustración referencial".
 
 La app abre desde la copia guardada en el teléfono, sin esperar a la red.
 
-- **Código, estilos o imágenes:** sube el número de `CACHE` en `sw.js` (por ejemplo `arquero-gym-v20` → `v21`).
+- **Código, estilos o imágenes:** sube el número de `CACHE` en `sw.js` (por ejemplo `arquero-gym-v21` → `v22`).
   Sin eso, los teléfonos siguen con la versión anterior. Al detectarla, la app ofrece **Actualizar**.
 - **`data/programa.json` y `data/nutricion.json`:** se renuevan solos; el cambio se ve al abrir la app por segunda vez.
   Un archivo con un error de escritura no reemplaza la copia que ya funciona.
@@ -101,7 +101,8 @@ Si la app muestra "No se pudo abrir la app", casi siempre es una coma o comilla 
 
 - En **Hoy** se elige **Gimnasio** o **En casa**. Los reemplazos sin implementos están en `casa` dentro de `data/programa.json`; los ejercicios válidos en casa llevan `"casa": true`.
 - La pestaña **Comida** muestra la energía, el agua, las comidas del día y los hábitos. Los textos se editan en `data/nutricion.json`. No es una dieta personal.
-  Cada comida se abre al tocarla (la que toca por la hora ya viene abierta) y ofrece **Comí la sugerencia**, **Lo de ayer** y los alimentos **frecuentes**.
+  Cada comida se abre al tocarla (la que toca por la hora ya viene abierta), dice cómo va (**Sin anotar**, **No comí**, las calorías anotadas) y ofrece **Comí la idea**, **No comí**, **Lo de ayer**, **Comida libre** y los alimentos **frecuentes**.
+- **Comidas que no haces:** tras marcar **No comí** aparece «¿Nunca tomas desayuno? Sacarlo de mi día» (también en **Comida → Mis alimentos → Comidas que hago**, para desayuno, colación y cena). El menú reparte la energía en las demás. No se ofrece a menores ni a quien marcó problemas con la alimentación.
 - **Cerveza y alcohol** (solo mayores de 18): se anota en **Lo que tomé hoy**, suma calorías, muestra el total de la semana y no cuenta como líquido. «Igual que ayer» nunca lo repite. Los tamaños y calorías están en `bebidas` de `data/nutricion.json` (`"cerveza"`, `"alcohol"`).
 - **Compras:** lo marcado se guarda durante la semana y se limpia solo el lunes.
 

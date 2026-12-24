@@ -4,6 +4,8 @@ import { h, num, aviso, confirmar, plegable, desplegar } from '../ui.js';
 import { bajando, imcDe, DEFICIT, IMC_PISO } from '../cuerpo.js';
 
 const COMIDAS = { d: 'Desayuno', a: 'Almuerzo', c: 'Colación', e: 'Colación 2', n: 'Cena' };
+// Comidas que se pueden dejar fuera del día (el almuerzo se mantiene siempre).
+const NUNCA = { d: '¿Nunca tomas desayuno?', c: '¿Nunca tomas colación?', n: '¿Nunca cenas?' };
 const PESTANAS = { hoy: 'Hoy', semana: 'Semana', compras: 'Compras', mios: 'Mis alimentos' };
 let pestana = 'hoy', tipoElegido = null;   // { fecha, tipo }: la elección vale solo por el día
 
@@ -16,7 +18,7 @@ export function tipoDe(estado, f) {
   return d.gym || d.sesion || d.hechas.length ? 'gimnasio' : 'descanso';
 }
 
-const PERFIL = { peso: null, estatura: null, alergias: [], fuera: [], propios: [], ayuno: 'no', cuidado: false, creatina: false, pesos: [], bebidas: [], sexo: '', cintura: null, objetivo: 'mantener', meta: null };
+const PERFIL = { peso: null, estatura: null, alergias: [], fuera: [], propios: [], ayuno: 'no', cuidado: false, creatina: false, pesos: [], bebidas: [], sinComidas: [], sexo: '', cintura: null, objetivo: 'mantener', meta: null };
 export const perfilDe = estado => ({ ...PERFIL, ...estado.comidaPerfil });
 export const anotarPerfil = (estado, p) => {
   estado.comidaPerfil = p;
@@ -26,7 +28,7 @@ export const guardarPerfil = async (estado, p) => {
   await anotarPerfil(estado, p);
   estado.pintar();
 };
-const marcaDe = (estado, f) => ({ agua: 0, hechos: [], cambios: {}, libres: [], bebidas: {}, comido: {}, ...estado.comida['comida-' + f] });
+const marcaDe = (estado, f) => ({ agua: 0, hechos: [], cambios: {}, libres: [], saltadas: [], bebidas: {}, comido: {}, ...estado.comida['comida-' + f] });
 const guardarMarca = async (estado, f, m) => {
   estado.comida['comida-' + f] = m;
   await db.guardar('kv', { k: 'comida-' + f, v: m });
@@ -87,9 +89,14 @@ function menuDelDia(estado, f, tipo = tipoDe(estado, f)) {
       lista.find(x => x.id !== evitar) || lista[0] || libreArmado(c, disponibles(n, perfil), P.diaSemana(f));
     return { comida: c, lista, ...elegido };
   };
-  const menu = ['d', 'a', 'c', 'n'].map(c => armar(c));
-  return porcionar(estado, tipo, menu, () => armar('e', menu[2].id));
+  const fuera = sinComidasDe(estado);
+  const menu = ['d', 'a', 'c', 'n'].filter(c => !fuera.includes(c)).map(c => armar(c));
+  // Quien no toma colación tampoco recibe una segunda: se agrandan las porciones.
+  return porcionar(estado, tipo, menu, fuera.includes('c') ? null : () => armar('e', menu.find(m => m.comida === 'c').id));
 }
+
+// Menores y quienes han tenido problemas con la alimentación no sacan comidas del día.
+export const sinComidasDe = estado => conEnergia(estado) ? perfilDe(estado).sinComidas : [];
 
 // ---------- porciones de cada comida según el día y la meta
 // Se prueban combinaciones de carbohidrato, proteína y aceite, y queda la más cercana a la meta.
@@ -116,23 +123,31 @@ function porcionar(estado, tipo, menu, otraColacion) {
   // Sin meta de calorías (menor de edad, datos incompletos) se usan las porciones del tipo de día.
   if (!o?.kcal) return armar(menu, { carbo: { descanso: 1, gimnasio: 2, cancha: 2, vispera: 2.5, partido: 2.5 }[tipo], proteina: 1, resto: 1, aceite: 0.5 });
 
-  const mejor = (comidas, maxCarbo = 2.5) => {
+  const mejor = (comidas, maxCarbo = 2.5, restos = [1]) => {
     let elegida = null;
-    for (const carbo of [0.5, 1, 1.5, 2, 2.5, 3].filter(x => x <= maxCarbo)) for (const proteina of [0.5, 1, 1.5, 2]) for (const aceite of [0, 0.5, 1]) {
-      const r = armar(comidas, { carbo, proteina, aceite, resto: 1 }), s = suma(r);
+    for (const carbo of [0.5, 1, 1.5, 2, 2.5, 3].filter(x => x <= maxCarbo)) for (const proteina of [0.5, 1, 1.5, 2]) for (const aceite of [0, 0.5, 1]) for (const resto of restos) {
+      const r = armar(comidas, { carbo, proteina, aceite, resto }), s = suma(r);
       const error = Math.abs(s.kcal - o.kcal) / o.kcal + 0.8 * Math.max(0, o.prot - s.prot) / o.prot
         + 0.5 * Math.max(0, s.prot - 1.15 * o.prot) / o.prot + 0.3 * Math.abs(s.carb - o.carb) / o.carb
-        + 0.02 * (carbo - 1.5) ** 2 + 0.01 * (proteina - 1) ** 2 + 0.005 * (aceite - 0.5) ** 2;
+        + 0.02 * (carbo - 1.5) ** 2 + 0.01 * (proteina - 1) ** 2 + 0.005 * (aceite - 0.5) ** 2 + 0.01 * (resto - 1) ** 2;
       if (!elegida || error < elegida.error) elegida = { comidas: r, error, kcal: s.kcal };
     }
     return elegida;
   };
-  const cuatro = mejor(menu);
-  if (o.kcal - cuatro.kcal <= 200) return cuatro.comidas;
-  const conColacion = [...menu.slice(0, 3), otraColacion(), menu[3]];
+  // Con pocas comidas, si ni así alcanza, se agranda también el resto del plato.
+  const llenar = comidas => {
+    const grande = mejor(comidas, 3);
+    return o.kcal - grande.kcal > 250 ? mejor(comidas, 3, [1, 1.5, 2]) : grande;
+  };
+  const base = mejor(menu);
+  if (o.kcal - base.kcal <= 200) return base.comidas;
+  if (!otraColacion) return llenar(menu).comidas;
+  // La segunda colación va antes de la cena.
+  const cena = menu.findIndex(m => m.comida === 'n');
+  const conColacion = cena < 0 ? [...menu, otraColacion()] : [...menu.slice(0, cena), otraColacion(), ...menu.slice(cena)];
   const cinco = mejor(conColacion);
   // Solo si aun así falta mucho se agranda la porción de carbohidrato.
-  return (o.kcal - cinco.kcal > 250 ? mejor(conColacion, 3) : cinco).comidas;
+  return (o.kcal - cinco.kcal > 250 ? llenar(conColacion) : cinco).comidas;
 }
 
 const FRACCIONES = { 0.25: '¼', 0.5: '½', 0.75: '¾' };
@@ -190,8 +205,16 @@ function vistaHoy(estado) {
   const o = perfil.cuidado ? null : objetivos(estado, tipo);
   const totalMenu = menu.reduce((t, m) => t + Object.entries(m.porciones)
     .reduce((s, [id, v]) => s + (alimentosTodos(estado).find(a => a.id === id)?.kcal || 0) * v, 0), 0);
-  const habitos = adulto && perfil.creatina ? [...n.diario, 'Creatina (3 a 5 g)'] : n.diario;
-  const ahora = comidaDe(new Date().getHours()), libres = libresSemana(estado, hoy);
+  const fuera = sinComidasDe(estado);
+  const habitos = (adulto && perfil.creatina ? [...n.diario, 'Creatina (3 a 5 g)'] : n.diario).filter(t => !(t === 'Desayuné' && fuera.includes('d')));
+  const libres = libresSemana(estado, hoy);
+  // Las comidas fuera del día igual se muestran, por si una vez se hacen.
+  const tarjetas = ['d', 'a', 'c', 'e', 'n'].map(c => menu.find(m => m.comida === c)
+    || (fuera.includes(c) ? { comida: c, fuera: true, lista: [], usados: [], porciones: {}, texto: '' } : null)).filter(Boolean);
+  // Se abre la comida de la hora, o la que sigue si esa no se hace.
+  const orden = ['d', 'a', 'c', 'n'];
+  const ahora = orden.slice(orden.indexOf(comidaDe(new Date().getHours()))).find(c => !fuera.includes(c));
+  const respondidas = tarjetas.filter(m => !m.fuera && (marca.saltadas.includes(m.comida) || marca.libres.includes(m.comida) || Object.keys(marca.comido[m.comida] || {}).length)).length;
 
   return [
     selector,
@@ -199,7 +222,8 @@ function vistaHoy(estado) {
     tarjetaBebidas(estado, tipo, adulto),
     tarjetaAyuno(estado, tipo, adulto),
     h('section', { class: 'tarjeta' }, h('h2', {}, 'Mis comidas'),
-      menu.map(m => tarjetaPlato(estado, m, marca, tipo, ahora)),
+      h('p', { class: 'nota' }, `Toca una comida y anota qué comiste, o marca «No comí». Llevas ${respondidas} de ${tarjetas.filter(m => !m.fuera).length}.`),
+      tarjetas.map(m => tarjetaPlato(estado, m, marca, tipo, ahora)),
       libres > 0 && h('p', { class: 'nota' }, `Comidas libres esta semana: ${libres}. Lo recomendable son 1 o 2, sin compensar después.`)),
     h('section', { class: 'tarjeta' }, h('h2', {}, 'Mis hábitos de hoy'),
       habitos.map(t => h('label', { class: 'opcion ancha' },
@@ -218,34 +242,95 @@ function vistaHoy(estado) {
   ];
 }
 
-// Una comida plegada es una línea: qué toca (o qué comiste) y cuánto llevas.
+// Una comida plegada es una línea: cómo va y qué comiste (o la idea para ella).
 function tarjetaPlato(estado, m, marca, tipo, ahora) {
-  const hoy = P.hoy(), c = m.comida, libre = marca.libres.includes(c);
+  const hoy = P.hoy(), c = m.comida, nombre = COMIDAS[c].toLowerCase();
+  const libre = marca.libres.includes(c), saltada = marca.saltadas.includes(c);
   const lista = alimentosTodos(estado);
   const puestos = Object.entries(marca.comido[c] || {}).map(([id, v]) => [lista.find(a => a.id === id), v]).filter(([a]) => a);
   const kcal = Math.round(puestos.reduce((t, [a, v]) => t + (a.kcal || 0) * v, 0));
-  const anotado = puestos.length ? (conEnergia(estado) ? `✔ ${num(kcal)} kcal` : '✔ Anotado') : '';
-  const linea = libre ? 'Comida libre' : puestos.length ? puestos.map(([a]) => a.nombre).join(', ') : m.texto;
+  const anotado = puestos.length > 0;
+  const comoVa = anotado ? (conEnergia(estado) ? `✔ ${num(kcal)} kcal` : '✔ Anotado')
+    : saltada ? 'No comí' : libre ? 'Libre' : m.fuera ? 'No tomo' : 'Sin anotar';
+  const linea = anotado ? puestos.map(([a]) => a.nombre).join(', ')
+    : saltada ? 'No comiste' : libre ? 'Comida libre' : m.fuera ? 'No está en tu día' : `Idea: ${m.texto}`;
+
+  const guardar = () => guardarMarca(estado, hoy, marca);
+  const sin = id => id !== c;
+  const saltar = si => {
+    marca.saltadas = si ? [...marca.saltadas, c] : marca.saltadas.filter(sin);
+    if (si) marca.libres = marca.libres.filter(sin);
+    guardar();
+  };
+  const ponerLibre = si => {
+    marca.libres = si ? [...marca.libres, c] : marca.libres.filter(sin);
+    if (si) { marca.saltadas = marca.saltadas.filter(sin); avisarLibre(estado, hoy, tipo); }
+    guardar();
+  };
+  // Dejar una comida fuera (o volver a incluirla) vale para todos los días.
+  const fuera = si => {
+    const perfil = perfilDe(estado);
+    marca.saltadas = marca.saltadas.filter(sin);
+    estado.comida['comida-' + hoy] = marca;
+    db.guardar('kv', { k: 'comida-' + hoy, v: marca });
+    guardarPerfil(estado, { ...perfil, sinComidas: si ? [...perfil.sinComidas, c] : perfil.sinComidas.filter(sin) });
+  };
+  const boton = (texto, clase, al) => h('button', { class: clase, type: 'button', onclick: al }, texto);
+  const picker = loComido(estado, m, puestos, kcal);
+
+  let cuerpo;
+  if (anotado) cuerpo = [picker, boton(libre ? 'Quitar comida libre' : 'Era comida libre', 'enlace', () => ponerLibre(!libre))];
+  else if (saltada) cuerpo = [
+    h('p', { class: 'nota' }, 'Quedó anotado.'),
+    boton('Deshacer', 'sec', () => saltar(false)),
+    conEnergia(estado) && !m.fuera && NUNCA[c] && boton(`${NUNCA[c]} Sacarlo de mi día`, 'enlace', () => fuera(true))
+  ];
+  else if (libre) cuerpo = [
+    h('p', {}, 'Comida libre: disfrútala. Si quieres, anota qué fue.'),
+    picker,
+    boton('Quitar comida libre', 'enlace', () => ponerLibre(false))
+  ];
+  else if (m.fuera) cuerpo = [
+    h('p', { class: 'nota' }, 'Fuera de tu día: la energía se reparte en las otras comidas.'),
+    tipo === 'partido' && c === 'd' && h('p', { class: 'nota atencion' }, 'Hoy hay partido: si juegas en la mañana, come algo antes.'),
+    h('h3', {}, 'Si hoy sí comiste'),
+    picker,
+    boton('Volver a incluir en mi día', 'enlace', () => fuera(false))
+  ];
+  else cuerpo = [
+    // La idea ya está en el título: aquí van las cantidades.
+    h('p', { class: 'nota' }, detalle(estado, m.porciones)),
+    m.lista.length > 1 && h('button', { class: 'enlace', type: 'button', 'aria-label': `Otra idea para ${nombre}`, onclick: () => {
+      const i = m.lista.findIndex(x => x.id === m.id);
+      marca.cambios = { ...marca.cambios, [c]: m.lista[(i + 1) % m.lista.length].id };
+      guardar();
+    } }, '⇄ Otra idea'),
+    h('h3', {}, '¿Qué comiste?'),
+    picker
+  ];
+  // Sin nada anotado, las respuestas rápidas van primero.
+  const rapidas = !anotado && !saltada && !libre && !m.fuera && h('div', { class: 'rapidas' },
+    m.usados.length > 0 && boton('Comí la idea', 'pri', () => anotarComida(estado, c, { ...m.porciones })),
+    boton('No comí', 'sec', () => saltar(true)),
+    hayLoDeAyer(estado, c) && boton('Lo de ayer', 'sec', () => anotarComida(estado, c, { ...loDeAyer(estado, c) })),
+    boton('Comida libre', 'sec', () => ponerLibre(true)));
+  if (rapidas) cuerpo.splice(cuerpo.length - 1, 0, rapidas, h('p', { class: 'nota' }, 'O elige lo que comiste:'));
 
   return plegable(`comida-${hoy}-${c}`, h('span', { class: 'resumen-plato' },
-    h('span', { class: 'etiqueta' }, COMIDAS[c], anotado && h('b', {}, anotado)),
-    h('span', { class: 'plato-texto' }, linea)), [
-    h('p', {}, libre ? 'Comida libre: disfrútala.' : `Sugerencia: ${m.texto}`),
-    !libre && h('p', { class: 'nota' }, detalle(estado, m.porciones)),
-    h('div', { class: 'fila' },
-      !libre && m.lista.length > 1 && h('button', { class: 'sec', type: 'button', 'aria-label': `Cambiar ${COMIDAS[c].toLowerCase()}`, onclick: () => {
-        const i = m.lista.findIndex(x => x.id === m.id);
-        marca.cambios = { ...marca.cambios, [c]: m.lista[(i + 1) % m.lista.length].id };
-        guardarMarca(estado, hoy, marca);
-      } }, '⇄ Cambiar'),
-      h('button', { class: libre ? 'pri' : 'sec', type: 'button', 'aria-pressed': String(libre), onclick: () => {
-        marca.libres = libre ? marca.libres.filter(x => x !== c) : [...marca.libres, c];
-        if (!libre) avisarLibre(estado, hoy, tipo);
-        guardarMarca(estado, hoy, marca);
-      } }, 'Comida libre')),
-    loComido(estado, m, puestos, kcal)
-  ], { abierto: c === ahora, clase: 'plato' });
+    h('span', { class: 'etiqueta' }, COMIDAS[c], h('b', { class: comoVa === 'Sin anotar' ? 'pendiente' : null }, comoVa)),
+    h('span', { class: anotado || libre ? 'plato-texto' : 'plato-texto idea' }, linea)), cuerpo,
+  { abierto: c === ahora, clase: 'plato' });
 }
+
+// Cambia lo anotado en una comida de hoy; si comiste algo, deja de estar saltada.
+function anotarComida(estado, c, alimentos) {
+  const hoy = P.hoy(), marca = marcaDe(estado, hoy);
+  marca.comido = { ...marca.comido, [c]: alimentos };
+  if (Object.keys(alimentos).length) marca.saltadas = marca.saltadas.filter(x => x !== c);
+  guardarMarca(estado, hoy, marca);
+}
+const loDeAyer = (estado, c) => marcaDe(estado, P.sumar(P.hoy(), -1)).comido[c] || {};
+const hayLoDeAyer = (estado, c) => Object.keys(loDeAyer(estado, c)).some(id => alimentosTodos(estado).some(a => a.id === id));
 
 // ---------- lo que se comió y sus calorías
 const alimentosTodos = (estado) => [...estado.nutricion.alimentos, ...perfilDe(estado).propios];
@@ -269,20 +354,14 @@ export function frecuentes(estado, comida, max = 6) {
 function loComido(estado, m, puestos, kcal) {
   const hoy = P.hoy(), marca = marcaDe(estado, hoy), c = m.comida;
   const lista = alimentosTodos(estado), comido = marca.comido[c] || {};
-  const anotar = nuevo => {
-    marca.comido = { ...marca.comido, [c]: nuevo };
-    guardarMarca(estado, hoy, marca);
-  };
   const poner = (id, v) => {
     const nuevo = { ...comido, [id]: v };
     if (v <= 0) delete nuevo[id];
-    anotar(nuevo);
+    anotarComida(estado, c, nuevo);
   };
-  const ayer = marcaDe(estado, P.sumar(hoy, -1)).comido[c] || {};
-  const hayAyer = Object.keys(ayer).some(id => lista.some(a => a.id === id));
   const habituales = frecuentes(estado, c);
   const elegir = h('select', { 'aria-label': `Agregar alimento a ${COMIDAS[c].toLowerCase()}`, onchange: e => { const id = e.target.value; if (id) poner(id, (comido[id] || 0) + 1); } },
-    h('option', { value: '' }, '+ Otro alimento…'),
+    h('option', { value: '' }, puestos.length ? '+ Agregar otro alimento…' : '+ Buscar alimento…'),
     Object.entries(estado.nutricion.grupos).map(([g, titulo]) => h('optgroup', { label: titulo },
       lista.filter(a => a.grupo === g && !a.oculto).map(a => h('option', { value: a.id }, a.porcion ? `${a.nombre} (${a.porcion})` : a.nombre)))));
 
@@ -292,13 +371,11 @@ function loComido(estado, m, puestos, kcal) {
       h('button', { class: 'sec', type: 'button', 'aria-label': `Quitar ${a.nombre}`, onclick: () => poner(a.id, v - 1) }, '−'),
       h('b', {}, num(v)),
       h('button', { class: 'sec', type: 'button', 'aria-label': `Sumar ${a.nombre}`, onclick: () => poner(a.id, v + 1) }, '+'))),
-    !puestos.length && h('div', { class: 'fila' },
-      m.usados.length > 0 && h('button', { class: 'sec', type: 'button', onclick: () => anotar({ ...m.porciones }) }, 'Comí la sugerencia'),
-      hayAyer && h('button', { class: 'sec', type: 'button', onclick: () => anotar({ ...ayer }) }, 'Lo de ayer')),
     habituales.length > 0 && [h('p', { class: 'nota' }, 'Frecuentes'), h('div', { class: 'chips' }, habituales.map(a =>
       h('button', { type: 'button', 'aria-label': `Agregar ${a.nombre}`, onclick: () => poner(a.id, (comido[a.id] || 0) + 1) }, a.nombre)))],
     elegir,
-    puestos.length > 0 && conEnergia(estado) && h('p', { class: 'nota' }, `${COMIDAS[c]}: ${kcal} kcal aprox.`));
+    puestos.length > 0 && [conEnergia(estado) && h('p', { class: 'nota' }, `${COMIDAS[c]}: ${kcal} kcal aprox.`),
+      h('button', { class: 'enlace', type: 'button', onclick: () => anotarComida(estado, c, {}) }, 'Borrar lo anotado')]);
 }
 
 export function consumo(estado, f) {
@@ -494,7 +571,7 @@ const semana = estado => [0, 1, 2, 3, 4, 5, 6].map(i => {
 function vistaSemana(estado) {
   return semana(estado).map(d => h('details', { class: 'tarjeta', open: d.f === P.hoy() },
     h('summary', {}, h('strong', {}, `${P.DIAS[d.i]} ${P.corta(d.f)}`), h('span', {}, estado.nutricion.dias[d.tipo].nombre)),
-    d.menu.map(m => h('p', {}, h('strong', {}, COMIDAS[m.comida] + ': '), marcaDe(estado, d.f).libres.includes(m.comida) ? 'Comida libre' : m.texto))));
+    d.menu.map(m => h('p', {}, h('strong', {}, COMIDAS[m.comida] + ': '), marcaDe(estado, d.f).libres.includes(m.comida) ? 'Comida libre' : marcaDe(estado, d.f).saltadas.includes(m.comida) ? 'No comí' : m.texto))));
 }
 
 // Lo marcado vale por la semana: al empezar otra, la lista parte limpia.
@@ -557,6 +634,9 @@ function vistaMios(estado) {
 
   return [
     h('a', { class: 'boton sec', href: '#ajustes', onclick: () => desplegar('ajustes-cuerpo') }, 'Peso, evaluación y seguimiento en Ajustes ›'),
+    conEnergia(estado) && h('section', { class: 'tarjeta' }, h('h2', {}, 'Comidas que hago'),
+      h('p', { class: 'nota' }, 'Desmarca las que no acostumbras. El menú reparte la energía del día en las demás.'),
+      h('fieldset', {}, [['d', 'Desayuno'], ['c', 'Colación'], ['n', 'Cena']].map(([c, t]) => casilla(t, !perfil.sinComidas.includes(c), si => cambiar({ sinComidas: alternar(perfil.sinComidas, c, !si) }))))),
     h('section', { class: 'tarjeta' }, h('h2', {}, 'Alergias'),
       h('fieldset', {}, Object.entries(n.alergias).map(([k, t]) => casilla(t, perfil.alergias.includes(k), si => cambiar({ alergias: alternar(perfil.alergias, k, si) })))),
       h('p', { class: 'nota' }, 'Revisa siempre las etiquetas. Los alimentos que agregues tú no se filtran por alergia.')),
