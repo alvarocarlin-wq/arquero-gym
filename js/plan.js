@@ -50,10 +50,10 @@ export function avanceDe(pasos) {
 }
 
 // Estimación: 40 s por serie y por lado, más los descansos y 45 s para cambiar de ejercicio
-// (20 s en el calentamiento, que no usa implementos) y 2 min para las series de aproximación.
+// (20 s en el calentamiento y en las rutinas sin máquinas) y 2 min para las series de aproximación.
 export const minutos = pasos => Math.round(pasos.reduce((t, p) => {
   const trabajo = p.unidad === 'min' ? p.reps * 60 : 40 * (p.porLado ? 2 : 1);
-  return t + p.series * (trabajo + p.descanso) + (p.tipo === 'calentamiento' ? 20 : 45) + (p.aproxima ? 120 : 0);
+  return t + p.series * (trabajo + p.descanso) + (p.tipo === 'calentamiento' || p.corto ? 20 : 45) + (p.aproxima ? 120 : 0);
 }, 0) / 60);
 
 // Si la sesión no cabe en el tiempo, recorta de menor a mayor impacto hasta que quepa.
@@ -202,14 +202,14 @@ export function construirSesion(estado, clave, lunes, f, lugar = estado.ajustes.
     const paso = {
       id, bloque: it.bloque, tipo, series, reps, rpe, unidad: it.unidad || 'reps',
       porLado: !!it.porLado, descanso: it.descanso, opcional: !!it.opcional, hechas: [], sensacion: null,
-      ...(it.progresion && { protegido: true }), ...(lento && { lento: true }),
+      ...(it.progresion && { protegido: true }), ...(lento && { lento: true }), ...(sesion.extra && { corto: true }),
       ...(tipo === 'salto' && { aterrizaje: semana.encadena && ej.encadena && !edad.aterrizajeQuieto ? 'encadena' : 'quieto' })
     };
     // Un sustituto por lesión nunca hereda la dosis completa; algunas lesiones fijan la suya.
     if (porLesion && !fijo) { paso.series = Math.min(paso.series, 3); paso.rpe = Math.min(paso.rpe, 6); }
     for (const l of lesiones) {
       const d = l.dosis?.[id];
-      if (d && !fijo) Object.assign(paso, { series: Math.min(paso.series, d.series), reps: d.reps, rpe: Math.min(paso.rpe, d.rpe) });
+      if (d) Object.assign(paso, { series: Math.min(paso.series, d.series), reps: d.reps, rpe: Math.min(paso.rpe, d.rpe) });
     }
     pasos.push(id === it.id ? paso : adaptar(paso, prog.ejercicios[id]));
   }

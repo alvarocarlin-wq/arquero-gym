@@ -135,6 +135,33 @@
         });
         igual(salen.join(' '), 'BA BC BA BC');
       },
+      'Arquero: manos unos 15 min, hombro unos 12 y calentamiento de partido unos 20': () => {
+        const min = k => P.minutos(P.construirSesion(estado(), k, LUNES, LUNES));
+        igual(min('G'), 15);
+        igual(min('H'), 12);
+        exigir(min('P') >= 18 && min('P') <= 21, `partido: ${min('P')} min`);
+      },
+      'Arquero: con dolor se quita lo que carga esa zona': () => {
+        const ids = (zona, k) => P.construirSesion(estado({ perfil: { lesiones: [zona] } }), k, LUNES, LUNES).map(p => p.id);
+        igual(ids('muneca', 'G').join(), '');
+        igual(ids('hombro', 'H').join(), 'rot_externa_elastico,muneca_flexion,muneca_extension,dedos_elastico');
+        igual(ids('muneca', 'H').join(), 'rot_externa_elastico,rot_externa_90,yt_boca_abajo');
+        exigir(!ids('rodilla', 'P').includes('calienta_saltar'));
+        exigir(!P.construirSesion(estado({ perfil: { lesiones: ['hombro'] }, lugar: 'casa' }), 'A', LUNES, LUNES).some(p => p.id === 'plancha_toque'), 'plancha con toque');
+        const rot = P.construirSesion(estado({ perfil: { lesiones: ['hombro'] } }), 'H', LUNES, LUNES)[0];
+        exigir(rot.reps === 10 && rot.rpe === 3, 'rotación muy suave');
+      },
+      'Arquero: estas rutinas no reemplazan la sesión de gimnasio del día': () => {
+        const sesiones = ['G', 'H'].map(k => ({ sesion: k, lunes: LUNES, fecha: LUNES, avance: 1, ejercicios: [] }));
+        const dia = P.planSemana(estado({ sesiones }), LUNES).dias[0];
+        exigir(dia.hechas.length === 0 && ['A', 'B', 'C'].includes(dia.sesion));
+      },
+      'Ilustraciones: cada ejercicio tiene sus dos imágenes': async () => {
+        const rutas = Object.values(prog.ejercicios).flatMap(e => [0, 1].map(n => e.foto ? `img/ejercicios/${e.foto}_${n}.jpg` : `img/dibujos/${e.dibujo}_${n}.jpg`));
+        const respuestas = await Promise.all([...new Set(rutas)].map(async r => [r, (await fetch(r)).ok]));
+        const faltan = respuestas.filter(([, ok]) => !ok).map(([r]) => r);
+        exigir(!faltan.length, faltan.join(', '));
+      },
       'Peso: una sesión cómoda no lo sube': () => igual(sugerido([sesion('2029-01-01', 'goblet', 24)]), 24),
       'Peso: dos sesiones cómodas lo suben': () => exigir(sugerido([sesion('2029-01-01', 'goblet', 30), sesion('2029-01-08', 'goblet', 30)]) > 30),
       'Peso: la rotación externa no sube sola': () => igual(sugerido([1, 8, 15].map(d => sesion(`2029-01-${String(d).padStart(2, '0')}`, 'rot_externa', 5, 12, 'facil')), 'rot_externa', 12), 5),

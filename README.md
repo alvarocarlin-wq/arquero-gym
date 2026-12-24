@@ -24,6 +24,7 @@ Los textos van entre comillas y los elementos se separan con comas. Los decimale
 | Series, repeticiones, RPE u objetivo de cada semana | `semanas` |
 | Ejercicios de cada sesión | `sesiones` → `A`, `B`, `C`, `M` |
 | Calentamiento | `calentamiento` |
+| Manos y pared (`G`), hombro y muñeca (`H`), calentamiento de partido (`P`) | `sesiones` |
 | Nombre, claves, error común, alternativa | `ejercicios` |
 | Intensidad de pretemporada | `pretemporada` |
 | Series y repeticiones semana a semana de nórdico, Copenhague y arranques | `progresiones` |
@@ -68,13 +69,14 @@ python herramientas/generar_recursos.py
 
 Si no hay una foto adecuada, usa `"dibujo": "mi_dibujo"` y define las dos posturas en
 `DIBUJOS` dentro de `herramientas/generar_recursos.py`; `herramientas/render3d.py` las convierte en un atleta 3D
-(requiere `pip install numpy`; tarda unos minutos). La app lo marca como "Ilustración referencial".
+(requiere `pip install numpy`; tarda unos minutos). Las manos vistas de cerca se dibujan en plano, en `MANOS`.
+La app lo marca como "Ilustración referencial".
 
 ### Que el cambio llegue a los teléfonos
 
 La app abre desde la copia guardada en el teléfono, sin esperar a la red.
 
-- **Código, estilos o imágenes:** sube el número de `CACHE` en `sw.js` (por ejemplo `arquero-gym-v15` → `v16`).
+- **Código, estilos o imágenes:** sube el número de `CACHE` en `sw.js` (por ejemplo `arquero-gym-v16` → `v17`).
   Sin eso, los teléfonos siguen con la versión anterior. Al detectarla, la app ofrece **Actualizar**.
 - **`data/programa.json` y `data/nutricion.json`:** se renuevan solos; el cambio se ve al abrir la app por segunda vez.
   Un archivo con un error de escritura no reemplaza la copia que ya funciona.
@@ -101,6 +103,10 @@ Si la app muestra "No se pudo abrir la app", casi siempre es una coma o comilla 
 ## Partido, mochila, videos y logros
 
 - **Calentamiento de partido** y **recuperación** son las sesiones `P` y `R` de `data/programa.json` (`"extra": true`: sin límite de tiempo y fuera de la cuenta semanal).
+  El de partido lleva `"cronometrada": true`: tres bloques con reloj, un toque por bloque.
+- **Manos y pared** (`G`) y **hombro y muñeca** (`H`) se ofrecen en Hoy, en **Trabajo de arquero**, hasta `porSemana` veces:
+  los días sin gimnasio y, con `"antesDeCancha": true`, también los días de cancha. Nunca el día de partido.
+  Desde la semana 5 muestran el texto `desdeSemana5` del ejercicio. No reemplazan la sesión de gimnasio.
 - **Con mochila** usa los reemplazos de `mochila` y, para el resto, los de `casa`.
 - La sesión C comienza con **arranques a la señal** (en casa, **reacción a señales**: flechas al azar con sonido).
 - En cada ejercicio se puede guardar **un video propio** (hasta 60 MB). Queda solo en ese teléfono y **no se incluye en el respaldo**.

@@ -10,10 +10,19 @@ export function iniciarDescansoGuardado(estado) {
   if (estado.activa?.reloj) mostrarReloj(estado);
 }
 
-function ponerReloj(estado, segundos, titulo, final) {
-  estado.activa.reloj = { fin: Date.now() + segundos * 1000, titulo, final };
+function ponerReloj(estado, segundos, titulo, final, bloque) {
+  estado.activa.reloj = { fin: Date.now() + segundos * 1000, titulo, final, bloque };
   estado.guardarActiva();
   mostrarReloj(estado);
+}
+
+// En las sesiones guiadas, terminar el reloj de un bloque lo deja hecho.
+function cumplirBloque(estado) {
+  const i = estado.activa?.reloj?.bloque;
+  const paso = i === undefined ? null : estado.activa.pasos[i];
+  if (!paso || paso.hechas.length) return;
+  paso.hechas.push({ peso: 0, reps: paso.reps });
+  estado.guardarActiva();
 }
 
 function quitarReloj(estado) {
@@ -26,7 +35,16 @@ function mostrarReloj(estado) {
   const caja = document.getElementById('descanso');
   const cifra = h('p', { class: 'cifra', role: 'timer' });
   const titulo = h('p', { class: 'titulo' }, estado.activa.reloj.titulo);
-  const cerrar = h('button', { class: 'pri', type: 'button', onclick: () => quitarReloj(estado) }, 'Saltar');
+  const bloque = estado.activa.reloj.bloque;
+  const cerrar = h('button', { class: 'pri', type: 'button', onclick: () => {
+    if (bloque === undefined || !estado.activa) return quitarReloj(estado);
+    cumplirBloque(estado);
+    quitarReloj(estado);
+    if (estado.activa.idx === bloque && bloque < estado.activa.pasos.length - 1) estado.activa.idx = bloque + 1;
+    estado.guardarActiva();
+    estado.pintar();
+    scrollTo(0, 0);
+  } }, bloque === undefined ? 'Saltar' : 'Terminar bloque');
   const mas = h('button', { class: 'sec', type: 'button', onclick: () => {
     const r = estado.activa.reloj;
     r.fin = Math.max(r.fin, Date.now()) + 15000;
@@ -48,6 +66,7 @@ function mostrarReloj(estado) {
       mas.hidden = true;
       caja.classList.add('fin');
       if (!avisado) { avisado = true; if (estado.ajustes.sonido) sonar(); vibrar(); }
+      cumplirBloque(estado);
       clearInterval(reloj);
     }
   };
@@ -60,22 +79,24 @@ function mostrarReloj(estado) {
 // ------------------------------------------------------------ señales de reacción
 function senales(estado, veces, arranque) {
   prepararAudio();
-  const opciones = arranque ? ['¡Ya!'] : ['⬅ Izquierda', 'Derecha ➡', '⬆ Arriba', '⬇ Abajo'];
+  const opciones = arranque ? [['¡Ya!', '']] : [['⬅ Izquierda', 'Paso y manos a ese lado'], ['Derecha ➡', 'Paso y manos a ese lado'],
+    ['⬆ Arriba', 'Salta y atrapa'], ['⬇ Abajo', 'Flexiona, manos al raso']];
   const texto = h('p', { class: 'senal', 'aria-live': 'assertive' }, 'Prepárate');
+  const accion = h('p', { class: 'accion-senal' }, '');
   const cuenta = h('p', { class: 'nota' }, '');
   let n = 0, espera = null;
   const siguiente = () => {
     if (n >= veces) { texto.textContent = '¡Listo!'; return; }
     espera = setTimeout(() => {
       n++;
-      texto.textContent = opciones[Math.floor(Math.random() * opciones.length)];
+      [texto.textContent, accion.textContent] = opciones[Math.floor(Math.random() * opciones.length)];
       cuenta.textContent = veces > 1 ? `${n} de ${veces}` : '';
       if (estado.ajustes.sonido) sonar();
       vibrar();
-      espera = setTimeout(() => { texto.textContent = '· · ·'; siguiente(); }, 1200);
+      espera = setTimeout(() => { texto.textContent = '· · ·'; accion.textContent = ''; siguiente(); }, 1200);
     }, 1200 + Math.random() * 2000);
   };
-  dialogo(arranque ? 'Arranque' : 'Reacciona', [texto, cuenta], [{ texto: 'Cerrar', clase: 'pri' }], () => clearTimeout(espera));
+  dialogo(arranque ? 'Arranque' : 'Reacciona', [texto, accion, cuenta], [{ texto: 'Cerrar', clase: 'pri' }], () => clearTimeout(espera));
   siguiente();
 }
 
@@ -231,10 +252,28 @@ export function hoyVista(estado) {
       prox && h('p', {}, `Próxima: ${prox.nombre} ${P.corta(prox.fecha)}, ${estado.prog.sesiones[prox.sesion].nombre}.`)));
   }
 
+  const arquero = trabajoArquero(estado, dia, lunes, f);
+  if (arquero) salida.push(arquero);
+
   salida.push(...avisos, h('h2', {}, 'Elegir otra sesión'), h('div', { class: 'rejilla' },
     Object.entries(estado.prog.sesiones).map(([k, s]) => h('button', { class: 'sec', type: 'button', onclick: () => empezar(estado, k) },
       h('b', {}, k), `${s.nombre}${P.hecha(estado, lunes, k) ? ' ✔' : ''}`))));
   return salida;
+}
+
+// Manos y hombro: se ofrecen hasta cumplir las veces de la semana, nunca el día de partido.
+function trabajoArquero(estado, dia, lunes, f) {
+  if (P.distancias(estado, f).hasta === 0) return null;
+  const sinGimnasio = !dia.hechas.length && (!dia.sesion || dia.sesion === 'M');
+  const botones = Object.entries(estado.prog.sesiones).flatMap(([k, s]) => {
+    if (!s.porSemana || !(sinGimnasio || (s.antesDeCancha && dia.cancha))) return [];
+    const hechas = estado.sesiones.filter(x => x.sesion === k && x.lunes === lunes && P.cuenta(x));
+    const pasos = P.construirSesion(estado, k, lunes, f);
+    if (hechas.length >= s.porSemana || hechas.some(x => x.fecha === f) || !pasos.length) return [];
+    return [h('button', { class: 'sec', type: 'button', onclick: () => empezar(estado, k, lunes) }, `${s.nombre} · ${P.minutos(pasos)} min`),
+      h('p', { class: 'nota' }, `${hechas.length} de ${s.porSemana} esta semana`)];
+  });
+  return botones.length ? h('div', { class: 'tarjeta' }, h('h2', {}, 'Trabajo de arquero'), botones) : null;
 }
 
 // Una sesión de otro día que quedó abierta hace horas. Pasar la medianoche entrenando no cuenta.
@@ -337,7 +376,9 @@ function sesionVista(estado) {
   const guardar = () => estado.guardarActiva();
   const ir = i => { a.idx = i; guardar(); estado.pintar(); scrollTo(0, 0); };
 
-  const conTiempo = paso.unidad === 's' || paso.unidad === 'min';
+  const sesion = estado.prog.sesiones[a.sesion];
+  const guiada = !!sesion.cronometrada;      // calentamiento de partido: un toque por bloque
+  const conTiempo = !guiada && (paso.unidad === 's' || paso.unidad === 'min');
   const meta = dato((paso.unidad === 'reps' ? 'Reps' : unidad) + (paso.porLado ? ' / lado' : ''), valor.reps);
   const textoCrono = () => `⏱ Cronometrar ${num(valor.reps)} ${paso.unidad}`;
   const crono = conTiempo && h('button', { class: 'sec', type: 'button', disabled: !valor.reps,
@@ -409,6 +450,7 @@ function sesionVista(estado) {
   };
 
   const completo = hechas >= paso.series;
+  const porSemana = a.n >= 5 ? ej.desdeSemana5 : ej.hastaSemana4;
   return [
     h('header', { class: 'cabecera sesion' },
       h('p', {}, `Sesión ${a.sesion} · ${paso.bloque} · ${a.idx + 1} de ${total}${a.fecha === P.hoy() ? '' : ` · del ${P.corta(a.fecha)}`}`),
@@ -419,19 +461,20 @@ function sesionVista(estado) {
     h('h1', { class: 'nombre-ej' }, ej.nombre),
     animacion(ej),
     bloqueVideo(paso.id),
-    h('dl', { class: 'datos' },
+    !guiada && h('dl', { class: 'datos' },
       dato('Series', paso.series),
       meta,
       dato('Descanso', paso.descanso ? `${paso.descanso} s` : '—'),
       dato('Esfuerzo', `${num(paso.rpe)}/10`)),
-    h('p', { class: 'nota esfuerzo' }, ej.notaEsfuerzo || (paso.unidad === 'reps' && paso.rpe >= 5
+    !guiada && h('p', { class: 'nota esfuerzo' }, ej.notaEsfuerzo || (paso.unidad === 'reps' && paso.rpe >= 5
       ? `Esfuerzo ${num(paso.rpe)} de 10: termina cada serie pudiendo hacer unas ${Math.round(10 - paso.rpe)} repeticiones más.`
       : `Esfuerzo de 1 a 10: 1 es muy suave y 10 es el máximo.`)),
+    porSemana && h('p', { class: 'indicacion' }, porSemana),
     paso.lento && h('p', { class: 'indicacion' }, 'Sin peso: baja en 3 segundos en cada repetición.'),
     paso.aterrizaje && h('p', { class: 'indicacion' }, paso.aterrizaje === 'encadena'
       ? 'Al caer, vuelve a saltar sin pausa. En el último, quédate quieto.'
       : 'Al aterrizar, quédate quieto 2 segundos antes de seguir.'),
-    h('div', { class: 'tarjeta' },
+    !guiada && h('div', { class: 'tarjeta' },
       ej.carga && h('p', { class: 'ultima' }, sug
         ? `Última vez: ${num(sug.ultimo)} kg (${P.corta(sug.fecha)}). Sugerido: ${num(sug.peso)} kg, ${sug.motivo}.`
         : 'Primera vez: elige un peso cómodo y anótalo.'),
@@ -464,14 +507,21 @@ function sesionVista(estado) {
   // La acción que toca ahora, siempre al alcance del pulgar.
   function barraFija() {
     let contenido;
-    if (!completo) contenido = [
+    if (!completo && guiada) {
+      // Con el reloj en marcha, sus botones bastan.
+      if (a.reloj?.bloque === a.idx) return null;
+      contenido = h('button', { class: 'pri grande', type: 'button', onclick: () => {
+        ponerReloj(estado, paso.reps * 60, ej.nombre, '¡Tiempo! Sigue con lo próximo', a.idx);
+        estado.pintar();
+      } }, `▶ Empezar · ${paso.reps} min`);
+    } else if (!completo) contenido = [
       ej.carga && h('div', { class: 'carga-rapida' },
         h('button', { type: 'button', class: 'sec', 'aria-label': 'Menos peso', onclick: () => fijar('peso', valor.peso - salto) }, '−'),
         rotuloCarga,
         h('button', { type: 'button', class: 'sec', 'aria-label': 'Más peso', onclick: () => fijar('peso', valor.peso + salto) }, '+')),
       h('button', { class: 'pri grande', type: 'button', onclick: serieLista }, `Serie lista (${hechas + 1} de ${paso.series})`)
     ];
-    else if (paso.bloque !== 'Calentamiento' && !paso.sensacion) contenido = h('fieldset', { class: 'sensacion' }, h('legend', {}, '¿Cómo se sintió?'),
+    else if (paso.bloque !== 'Calentamiento' && !sesion.extra && !paso.sensacion) contenido = h('fieldset', { class: 'sensacion' }, h('legend', {}, '¿Cómo se sintió?'),
       [['facil', 'Fácil'], ['bien', 'Bien'], ['duro', 'Muy duro']].map(([v, t]) => h('button', {
         type: 'button', class: 'sec', onclick: () => { paso.sensacion = v; guardar(); estado.pintar(); } }, t)));
     else if (a.idx < total - 1) contenido = h('button', { class: 'pri grande', type: 'button', onclick: () => ir(a.idx + 1) }, 'Siguiente ejercicio ›');
@@ -521,6 +571,7 @@ async function registrar(estado) {
   await estado.guardarActiva();
   estado.pintar();
   // En una sesión guardada días después, la duración no significa nada.
-  dialogo('¡Sesión guardada!', [h('p', {}, `${series} ${series === 1 ? 'serie' : 'series'}${minutos < 360 ? ` en ${minutos} min` : ''}.`),
+  const unidadHecha = estado.prog.sesiones[a.sesion].cronometrada ? 'bloque' : 'serie';
+  dialogo('¡Sesión guardada!', [h('p', {}, `${series} ${series === 1 ? unidadHecha : unidadHecha + 's'}${minutos < 360 ? ` en ${minutos} min` : ''}.`),
     h('p', { class: 'nota' }, 'Si anotaste algo mal, corrígelo en Progreso → Mis sesiones.')], [{ texto: 'Cerrar', clase: 'pri' }]);
 }

@@ -14,7 +14,8 @@ import sys
 import urllib.request
 from pathlib import Path
 
-from PIL import Image, ImageDraw
+import numpy as np
+from PIL import Image, ImageDraw, ImageFont
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import render3d  # noqa: E402
@@ -128,10 +129,6 @@ DIBUJOS = {
     "libro_abierto": [
         P((160, 112), (144, 122), (96, 124), ((160, 134), (184, 132)), ((158, 130), (182, 128)), ((124, 108), (102, 134)), ((128, 114), (108, 138))),
         P((160, 112), (144, 122), (96, 124), ((160, 134), (184, 132)), ((124, 100), (98, 92)), ((124, 108), (102, 134)), ((128, 114), (108, 138))),
-    ],
-    "paso_lateral": [
-        de_pie(x=76, dy=14, brazos=(((-22, 62), (-20, 74)), ((22, 62), (20, 74))), piernas=((-18, 108, -16), (18, 108, 16))),
-        de_pie(x=118, dy=14, brazos=(((-22, 62), (-20, 74)), ((22, 62), (20, 74))), piernas=((-28, 112, -38), (20, 108, 20))),
     ],
     "puntas": [
         P((110, 46), (104, 60), (82, 98), ((84, 80), (62, 96)), ((90, 82), (68, 100)), ((114, 106), (102, 138)), ((120, 108), (110, 138))),
@@ -261,16 +258,201 @@ DIBUJOS["arranques"] = [
     P((142, 38), (130, 50), (104, 82), ((114, 72), (98, 62)), ((148, 68), (156, 48)), ((138, 88), (128, 116)), ((86, 108), (56, 128))),
 ]
 
+def frente(x=100, dy=14, codo=(21, 62), mano=(12, 72), piernas=((-18, 108, -16), (18, 108, 16)), za=(9, 25), zc=(5, 9), zr=8, extra=()):
+    """Postura de arquero vista de frente, con las manos delante. «codo» y «mano»: separación del centro y altura."""
+    brazos = (((-codo[0], codo[1]), (-mano[0], mano[1])), ((codo[0], codo[1]), (mano[0], mano[1])))
+    return dict(de_pie(x=x, dy=dy, brazos=brazos, piernas=piernas, extra=extra), za=za, zc=zc, zr=zr)
+
+
+def balon(x, y, z, r=7.5):
+    return ("balon", x, y, r, z)
+
+
+def elastico(x1, y1, z1, x2, y2, z2):
+    return ("elastico", x1, y1, z1, x2, y2, z2)
+
+
+def agachado(extra):
+    """Postura baja para el balón raso, sin apoyar las rodillas."""
+    return dict(P((100, 68), (100, 82), (100, 112), ((84, 106), (93, 124)), ((116, 106), (107, 124)),
+                  ((74, 114), (84, 138)), ((126, 114), (116, 138)), extra), za=(18, 30), zc=(14, 24), zr=14)
+
+
+DIBUJOS.update({
+    "paso_lateral": [
+        frente(x=76),
+        frente(x=118, piernas=((-28, 112, -38), (20, 108, 20))),
+    ],
+    "blocaje_w": [
+        frente(dy=8, extra=[balon(100, 56, 66)]),
+        frente(dy=8, codo=(20, 40), mano=(9, 24), za=(14, 24), extra=[balon(100, 29, 33)]),
+    ],
+    "blocaje_pecho": [
+        frente(dy=8, extra=[balon(100, 60, 70)]),
+        frente(dy=8, codo=(13, 70), mano=(8, 60), za=(10, 25), extra=[balon(100, 58, 21)]),
+    ],
+    "blocaje_raso": [
+        frente(extra=[balon(100, 130, 72)]),
+        agachado([balon(100, 126, 33)]),
+    ],
+    "pasos_blocaje": [
+        frente(x=70, extra=[balon(132, 62, 70)]),
+        frente(x=126, piernas=((-28, 112, -38), (20, 108, 20)), codo=(13, 70), mano=(8, 62), za=(10, 25), extra=[balon(126, 62, 21)]),
+    ],
+    "rot_externa_elastico": [
+        frente(dy=0, codo=(15, 68), mano=(5, 70), piernas=((-9, 108, -11), (9, 108, 11)), za=(1, 24), zc=(0, 0), zr=0,
+               extra=[elastico(95, 70, 25, 105, 70, 25)]),
+        frente(dy=0, codo=(15, 68), mano=(34, 70), piernas=((-9, 108, -11), (9, 108, 11)), za=(1, 15), zc=(0, 0), zr=0,
+               extra=[elastico(66, 70, 16, 134, 70, 16)]),
+    ],
+    "rot_externa_90": [
+        frente(dy=0, codo=(30, 45), mano=(30, 46), piernas=((-9, 108, -11), (9, 108, 11)), za=(2, 26), zc=(0, 0), zr=0,
+               extra=[("poste", 100, 62, 72), elastico(70, 46, 28, 100, 62, 72), elastico(130, 46, 28, 100, 62, 72)]),
+        frente(dy=0, codo=(30, 45), mano=(31, 22), piernas=((-9, 108, -11), (9, 108, 11)), za=(2, 4), zc=(0, 0), zr=0,
+               extra=[("poste", 100, 62, 72), elastico(69, 22, 5, 100, 62, 72), elastico(131, 22, 5, 100, 62, 72)]),
+    ],
+    "tenis_pared": [
+        P((76, 40), (74, 54), (70, 94), ((66, 76), (84, 84)), ((70, 74), (86, 72)), ((86, 112), (84, 138)), ((66, 114), (54, 138)),
+          [linea(176, 12, 176, 140), balon(112, 76, 12, 4)]),
+        P((78, 40), (76, 54), (70, 94), ((88, 72), (108, 66)), ((66, 74), (80, 84)), ((86, 112), (84, 138)), ((66, 114), (54, 138)),
+          [linea(176, 12, 176, 140), balon(118, 62, 12, 4)]),
+    ],
+    "saque_mano": [
+        P((88, 34), (84, 48), (80, 90), ((62, 50), (50, 30)), ((104, 56), (124, 56)), ((72, 114), (60, 138)), ((102, 110), (112, 138)),
+          [balon(46, 24, 12)]),
+        P((108, 34), (102, 48), (90, 90), ((118, 30), (140, 34)), ((86, 66), (74, 80)), ((76, 114), (60, 138)), ((114, 108), (118, 138)),
+          [balon(172, 26, 12)]),
+    ],
+    "yt_boca_abajo": [
+        P3((-45, 11, 0), (-30, 10, 0), (12, 9, 0), ((-45, 11, 19), (-61, 12, 30)), ((-45, 11, -19), (-61, 12, -30)),
+           ((36, 7, 6), (60, 6, 8)), ((36, 7, -6), (60, 6, -8)), lado=(0, 0, 1), cara=(0, -1, 0)),
+        P3((-45, 11, 0), (-30, 10, 0), (12, 9, 0), ((-29, 11, 25), (-29, 12, 45)), ((-29, 11, -25), (-29, 12, -45)),
+           ((36, 7, 6), (60, 6, 8)), ((36, 7, -6), (60, 6, -8)), lado=(0, 0, 1), cara=(0, -1, 0)),
+    ],
+})
+
 DIBUJOS["marcha"] = [
     P((100, 24), (100, 40), (100, 80), ((86, 60), (80, 78)), ((116, 58), (128, 48)), ((122, 86), (114, 114)), ((100, 108), (100, 138))),
     P((100, 24), (100, 40), (100, 80), ((116, 58), (128, 48)), ((86, 60), (80, 78)), ((100, 108), (100, 138)), ((122, 86), (114, 114))),
 ]
 
 
+# ---------------------------------------------------------------- manos
+# Muñeca y dedos no se entienden con el atleta 3D: se dibujan en plano, de cerca.
+PIEL, PIEL_SOMBRA, AMARILLO, OSCURO = (206, 148, 112), (170, 112, 82), (255, 205, 0), (10, 12, 20)
+
+
+def _lienzo():
+    w, h = 1280, 960
+    x, y = np.meshgrid(np.linspace(-1, 1, w), np.linspace(1, -1, h))
+    foco = np.exp(-((x * 1.1) ** 2 + (y - 0.15) ** 2) * 1.6)
+    img = np.array([0.055, 0.075, 0.12]) + foco[..., None] * np.array([0.10, 0.13, 0.20])
+    return Image.fromarray((img * 255).astype(np.uint8))
+
+
+def _palo(d, a, b, ancho, color):
+    d.line([a, b], fill=color, width=ancho)
+    for x, y in (a, b):
+        d.ellipse((x - ancho / 2, y - ancho / 2, x + ancho / 2, y + ancho / 2), fill=color)
+
+
+def _flecha(d, puntos):
+    (x1, y1), (x0, y0) = puntos[-1], puntos[-2]
+    u = np.array([x1 - x0, y1 - y0], dtype=float)
+    u /= np.linalg.norm(u) or 1
+    v = np.array([-u[1], u[0]])
+    punta = [tuple(np.array([x1, y1]) + u * 34), tuple(np.array([x1, y1]) + v * 24), tuple(np.array([x1, y1]) - v * 24)]
+    d.line(puntos, fill=OSCURO, width=24, joint="curve")
+    d.polygon(punta, fill=AMARILLO, outline=OSCURO, width=4)
+    d.line(puntos, fill=AMARILLO, width=13, joint="curve")
+
+
+def _letra(t):
+    try:
+        return ImageFont.truetype("arialbd.ttf", t)
+    except OSError:
+        return ImageFont.load_default(t)
+
+
+def _muneca(n, palma_arriba):
+    img = _lienzo()
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle((-40, 585, 735, 665), 24, fill=(153, 102, 52))          # mesa o muslo
+    d.rectangle((60, 665, 130, 960), fill=(108, 115, 133))
+    _palo(d, (130, 525), (700, 525), 116, PIEL)                                 # antebrazo
+    _palo(d, (30, 500), (190, 520), 150, (158, 230, 26))                        # manga
+    ang = np.radians(34 if n == 0 else -40)
+    u = np.array([np.cos(ang), np.sin(ang)])
+    abajo = np.array([-u[1], u[0]])                                             # perpendicular hacia abajo
+    muneca = np.array([700, 525.0])
+    fin = muneca + u * 190
+    lado = -1 if palma_arriba else 1
+    centro = fin + abajo * 62 * lado                                            # el peso va del lado de la palma
+    _palo(d, tuple(muneca), tuple(fin), 100, PIEL)
+    d.ellipse((*(centro - 72), *(centro + 72)), fill=(64, 191, 242), outline=OSCURO, width=5)
+    for k in (-48, 0, 48):                                                      # dedos que rodean el peso
+        a = fin + u * k
+        b = centro + abajo * 62 * lado + u * k * 0.55
+        _palo(d, tuple(a), tuple(b), 38, PIEL_SOMBRA)
+        _palo(d, tuple(a), tuple(a + (b - a) * 0.55), 38, PIEL)
+    _palo(d, tuple(muneca + u * 55), tuple(muneca + u * 165 + abajo * 46 * lado), 46, PIEL)  # pulgar
+    if n == 0:
+        arco = [tuple(muneca + 360 * np.array([np.cos(a), np.sin(a)])) for a in np.radians(np.linspace(30, -36, 30))]
+        _flecha(d, arco)
+    d.text((1240, 80), "PALMA ARRIBA" if palma_arriba else "PALMA ABAJO", fill=(255, 255, 255), font=_letra(54), anchor="rm")
+    return img
+
+
+def _dedos(n):
+    img = _lienzo()
+    d = ImageDraw.Draw(img)
+    _palo(d, (640, 1010), (640, 760), 190, PIEL)
+    d.rounded_rectangle((505, 560, 775, 830), 90, fill=PIEL)
+    giros = (0, 0, 0, 0) if n == 0 else (-21, -7, 8, 24)
+    puntos = []
+    for x, largo, giro in zip((543, 608, 674, 737), (270, 315, 300, 235), giros):
+        base = np.array([x, 610.0])
+        u = np.array([np.sin(np.radians(giro)), -np.cos(np.radians(giro))])
+        _palo(d, tuple(base), tuple(base + u * largo), 58, PIEL)
+        puntos.append(tuple(base + u * largo * 0.66))
+    base = np.array([535, 735.0])
+    giro = -34 if n == 0 else -74
+    u = np.array([np.sin(np.radians(giro)), -np.cos(np.radians(giro))])
+    _palo(d, tuple(base), tuple(base + u * 230), 68, PIEL)
+    puntos.insert(0, tuple(base + u * 160))
+    _palo(d, puntos[0], puntos[1], 22, (242, 51, 97))                           # elástico
+    for a, b in zip(puntos[1:], puntos[2:]):
+        _palo(d, a, b, 22, (242, 51, 97))
+    if n == 0:
+        _flecha(d, [(850, 420), (905, 395), (965, 385)])
+        _flecha(d, [(330, 500), (275, 525), (235, 575)])
+    return img
+
+
+MANOS = {
+    "muneca_flexion": lambda n: _muneca(n, True),
+    "muneca_extension": lambda n: _muneca(n, False),
+    "dedos_elastico": _dedos,
+}
+
+
+def manos(nombres, destino):
+    destino.mkdir(parents=True, exist_ok=True)
+    for nombre in nombres:
+        for n in (0, 1):
+            img = MANOS[nombre](n)
+            d = ImageDraw.Draw(img)
+            d.ellipse((28, 28, 124, 124), fill=(198, 255, 61))
+            d.text((76, 76), str(n + 1), fill=(10, 14, 23), font=_letra(66), anchor="mm")
+            img.resize((640, 480), Image.LANCZOS).save(destino / f"{nombre}_{n}.jpg", quality=84, optimize=True)
+        print(" ", nombre, flush=True)
+
+
 def dibujos(ejercicios):
-    usados = [e["dibujo"] for e in ejercicios.values() if "dibujo" in e]
-    for nombre in [n for n in usados if n not in DIBUJOS]:
+    usados = list(dict.fromkeys(e["dibujo"] for e in ejercicios.values() if "dibujo" in e))
+    for nombre in [n for n in usados if n not in DIBUJOS and n not in MANOS]:
         print(f"  AVISO: no hay dibujo definido para '{nombre}'")
+    manos([n for n in usados if n in MANOS], RAIZ / "img" / "dibujos")
     render3d.generar(DIBUJOS, [n for n in usados if n in DIBUJOS], RAIZ / "img" / "dibujos")
 
 

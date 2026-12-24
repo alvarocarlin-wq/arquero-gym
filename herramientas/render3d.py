@@ -9,19 +9,22 @@ from PIL import Image, ImageDraw, ImageFont
 ANCHO, ALTO = 800, 600          # se reduce a 640 x 480 al guardar
 SUELO = 138.0
 # Posturas vistas de frente; el resto se ve de perfil.
-FRONTALES = {"jumping_jacks", "sosten", "paso_lateral", "press_hombro", "press_bidones", "paseo_bidones"}
+FRONTALES = {"jumping_jacks", "sosten", "paso_lateral", "press_hombro", "press_bidones", "paseo_bidones",
+             "blocaje_w", "blocaje_pecho", "blocaje_raso", "pasos_blocaje", "rot_externa_elastico", "rot_externa_90"}
 MIRA_IZQUIERDA = set()
 # Cámara (giro en grados, altura): desde arriba en los ejercicios de suelo que de lado no se entienden.
 CAMARAS = {
     "deslizamiento_pared": (28, 85), "cadera_9090": (8, 390), "libro_abierto": (0, 430), "aduccion": (10, 140),
     "copenhague": (22, 150), "balanceo_aductor": (38, 230), "rot_toracica": (28, 150), "bird_dog": (-30, 170),
-    "plancha_toque": (-38, 170),
+    "plancha_toque": (-38, 170), "paso_lateral": (30, 120), "blocaje_w": (38, 110), "blocaje_pecho": (42, 120),
+    "blocaje_raso": (42, 150), "pasos_blocaje": (30, 120), "rot_externa_elastico": (24, 210), "rot_externa_90": (40, 110),
+    "yt_boca_abajo": (0, 430),
 }
 # Colchoneta bajo los ejercicios de suelo: centro (x, z) y medio tamaño.
 COLCHONETA = {
     "cadera_9090": (0, 2, 48, 40), "libro_abierto": (-4, 0, 60, 50), "aduccion": (8, 6, 74, 26),
     "copenhague": (6, 4, 68, 22), "balanceo_aductor": (10, 10, 62, 50), "rot_toracica": (-8, 0, 58, 22),
-    "bird_dog": (8, 0, 86, 22), "plancha_toque": (-4, 0, 82, 22),
+    "bird_dog": (8, 0, 86, 22), "plancha_toque": (-4, 0, 82, 22), "yt_boca_abajo": (2, 0, 72, 48),
 }
 
 COLOR = {
@@ -29,6 +32,7 @@ COLOR = {
     "media": (0.90, 0.92, 0.95), "zapato": (0.95, 0.33, 0.16), "pelo": (0.10, 0.07, 0.05),
     "metal": (0.42, 0.45, 0.52), "disco": (0.05, 0.05, 0.07), "cajon": (0.60, 0.40, 0.20),
     "balon": (0.95, 0.38, 0.14), "mochila": (0.82, 0.16, 0.32), "bidon": (0.25, 0.75, 0.95),
+    "elastico": (0.95, 0.20, 0.38),
 }
 MATERIALES = list(COLOR)
 
@@ -65,12 +69,18 @@ def articulaciones(nombre, pose):
     cue, cad, cab = punto(pose["cue"], 0), punto(pose["cad"], 0), punto(pose["cab"], 0)
     frente = -1.0 if nombre in MIRA_IZQUIERDA else 1.0
     eje = normalizar(cue - cad)
-    lado = np.array([eje[1], -eje[0], 0.0], dtype=np.float32) if frontal else np.array([0, 0, 1.0], dtype=np.float32)
+    # De frente, b1 y p1 se dibujan a la izquierda de la imagen: su hombro y su cadera van de ese mismo lado.
+    lado = np.array([-eje[1], eje[0], 0.0], dtype=np.float32) if frontal else np.array([0, 0, 1.0], dtype=np.float32)
     cara = np.array([0, 0, 1.0], dtype=np.float32) if frontal else np.array([frente, 0, 0], dtype=np.float32)
+    # Profundidad opcional de las posturas de frente, para que las manos queden delante del cuerpo.
+    za = pose.get("za", (0.0, 0.0))             # codos y manos
+    zc = pose.get("zc", (0.0, 0.0))             # cuello y cabeza
+    zr = (pose.get("zr", 0.0), 0.0)             # rodillas
+    cue[2], cab[2] = zc
     return dict(cue=cue, cad=cad, cab=cab, eje=eje, lado=lado, cara=cara,
                 ancho=(10.0, 5.5) if frontal else (7.5, 4.5),
-                b={s: [punto(q, s * z * 1.15) for q in pose[k]] for s, k in ((1, "b1"), (-1, "b2"))},
-                p={s: [punto(q, s * z * 0.8) for q in pose[k]] for s, k in ((1, "p1"), (-1, "p2"))},
+                b={s: [punto(q, s * z * 1.15 + za[i]) for i, q in enumerate(pose[k])] for s, k in ((1, "b1"), (-1, "b2"))},
+                p={s: [punto(q, s * z * 0.8 + zr[i]) for i, q in enumerate(pose[k])] for s, k in ((1, "p1"), (-1, "p2"))},
                 pie={s: (np.array([0, 0, 1.0]) if frontal else np.array([frente, 0, 0])) for s in (1, -1)})
 
 
@@ -149,11 +159,20 @@ def escena(nombre, pose):
             medio = (11, 13, 9) if e[0] == "mochila" else (6.5, 10, 6.5)
             z_bulto = 0 if frontal else 3
             prim.append(("b", e[0], (np.array([x - 100, SUELO - y, z_bulto], dtype=np.float32), np.array(medio, dtype=np.float32))))
+        elif e[0] == "balon":
+            _, x, y, r, z_balon = e
+            seg("balon", punto((x, y), z_balon), punto((x, y), z_balon) + 0.01, r)
+        elif e[0] == "elastico":
+            _, x1, y1, z1, x2, y2, z2 = e
+            seg("elastico", punto((x1, y1), z1), punto((x2, y2), z2), 1.3)
+        elif e[0] == "poste":
+            _, x, y, z_poste = e
+            seg("metal", punto((x, SUELO), z_poste), punto((x, y), z_poste), 2.0)
         elif e[0] == "linea":
             _, x1, y1, x2, y2 = e
             a, b = punto((x1, y1), 0), punto((x2, y2), 0)
             if x1 == x2 and abs(y2 - y1) > 60:            # pared o poste
-                if nombre in ("deslizamiento_pared", "lanz_rotacional"):
+                if nombre in ("deslizamiento_pared", "lanz_rotacional", "tenis_pared"):
                     alto = abs(y2 - y1) / 2
                     prim.append(("b", "metal", (np.array([a[0] - 3, alto, -4], dtype=np.float32), np.array([3, alto, 26], dtype=np.float32))))
                 else:
