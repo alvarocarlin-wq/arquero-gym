@@ -785,5 +785,62 @@
     "descanso"
    ]
   }
- }
+ },
+ "bebidas": [
+  {
+   "id": "cortado",
+   "nombre": "Café cortado",
+   "ml": 150,
+   "cafeina": 80
+  },
+  {
+   "id": "cafe",
+   "nombre": "Café (taza)",
+   "ml": 200,
+   "cafeina": 100
+  },
+  {
+   "id": "mate",
+   "nombre": "Mate (½ litro)",
+   "ml": 500,
+   "cafeina": 150
+  },
+  {
+   "id": "te",
+   "nombre": "Té",
+   "ml": 250,
+   "cafeina": 40
+  },
+  {
+   "id": "cola_zero",
+   "nombre": "Coca-Cola Zero (lata)",
+   "ml": 350,
+   "cafeina": 34
+  },
+  {
+   "id": "leche",
+   "nombre": "Leche",
+   "ml": 200,
+   "cafeina": 0
+  },
+  {
+   "id": "jugo",
+   "nombre": "Jugo",
+   "ml": 200,
+   "cafeina": 0
+  },
+  {
+   "id": "isotonica",
+   "nombre": "Bebida isotónica",
+   "ml": 500,
+   "cafeina": 0
+  },
+  {
+   "id": "energetica",
+   "nombre": "Energética (lata)",
+   "ml": 250,
+   "cafeina": 80,
+   "adulto": true
+  }
+ ]
 }

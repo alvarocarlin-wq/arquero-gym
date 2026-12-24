@@ -15,14 +15,14 @@ export function tipoDe(estado, f) {
   return d.gym || d.sesion || d.hechas.length ? 'gimnasio' : 'descanso';
 }
 
-const PERFIL = { peso: null, estatura: null, alergias: [], fuera: [], propios: [], ayuno: 'no', cuidado: false, creatina: false, pesos: [] };
+const PERFIL = { peso: null, estatura: null, alergias: [], fuera: [], propios: [], ayuno: 'no', cuidado: false, creatina: false, pesos: [], bebidas: [] };
 const perfilDe = estado => ({ ...PERFIL, ...estado.comidaPerfil });
 const guardarPerfil = async (estado, p) => {
   estado.comidaPerfil = p;
   await db.guardar('kv', { k: 'perfil-comida', v: p });
   estado.pintar();
 };
-const marcaDe = (estado, f) => ({ agua: 0, hechos: [], cambios: {}, libres: [], ...estado.comida['comida-' + f] });
+const marcaDe = (estado, f) => ({ agua: 0, hechos: [], cambios: {}, libres: [], bebidas: {}, ...estado.comida['comida-' + f] });
 const guardarMarca = async (estado, f, m) => {
   estado.comida['comida-' + f] = m;
   await db.guardar('kv', { k: 'comida-' + f, v: m });
@@ -137,12 +137,7 @@ function vistaHoy(estado) {
       perfil.peso ? h('p', {}, h('strong', {}, `En todo el día: unos ${Math.round(perfil.peso * 1.6)} g de proteína y ${Math.round(perfil.peso * n.carbos[tipo][0])} a ${Math.round(perfil.peso * n.carbos[tipo][1])} g de carbohidratos.`))
         : h('p', { class: 'nota' }, 'Anota tu peso en «Mis alimentos» para ver los gramos del día.')),
     h('section', { class: 'tarjeta' }, h('h2', {}, dia.nombre), h('ul', {}, dia.consejos.map(c => h('li', {}, c)))),
-    h('section', { class: 'tarjeta' }, h('h2', {}, 'Agua de hoy'),
-      h('p', { class: 'vasos' }, `${marca.agua} ${marca.agua === 1 ? 'vaso' : 'vasos'}`),
-      h('div', { class: 'fila' },
-        h('button', { class: 'sec', type: 'button', disabled: !marca.agua, onclick: () => { marca.agua--; guardarMarca(estado, hoy, marca); } }, '− Quitar'),
-        h('button', { class: 'pri', type: 'button', onclick: () => { marca.agua++; guardarMarca(estado, hoy, marca); } }, '+ Un vaso')),
-      h('p', { class: 'nota' }, 'Bebe según la sed, el calor y el esfuerzo. La orina muy oscura indica que falta agua.')),
+    tarjetaBebidas(estado, tipo, adulto),
     h('section', { class: 'tarjeta' }, h('h2', {}, 'Mis hábitos de hoy'),
       habitos.map(t => h('label', { class: 'opcion ancha' },
         h('input', { type: 'checkbox', checked: marca.hechos.includes(t), onchange: e => {
@@ -163,6 +158,58 @@ function tarjetaAyuno(estado, tipo, adulto) {
     h('p', {}, toca ? `Hoy puedes comer ${a.horario}. Junta las comidas en ese horario sin comer menos en total.`
       : 'Hoy no hagas ayuno: come a tus horarios normales.'),
     toca && h('p', { class: 'nota' }, 'Si te sientes débil, mareado o rindes menos, déjalo.'));
+}
+
+function tarjetaBebidas(estado, tipo, adulto) {
+  const perfil = perfilDe(estado), hoy = P.hoy(), marca = marcaDe(estado, hoy), ayer = marcaDe(estado, P.sumar(hoy, -1));
+  const lista = [{ id: 'agua', nombre: 'Agua (vaso)', ml: 250, cafeina: 0 }, ...estado.nutricion.bebidas.filter(x => adulto || !x.adulto), ...perfil.bebidas];
+  const cuantas = id => id === 'agua' ? marca.agua : marca.bebidas[id] || 0;
+  const poner = (id, v) => {
+    if (id === 'agua') marca.agua = v; else marca.bebidas = { ...marca.bebidas, [id]: v };
+    guardarMarca(estado, hoy, marca);
+  };
+  const ml = lista.reduce((t, x) => t + x.ml * cuantas(x.id), 0);
+  const cafeina = lista.reduce((t, x) => t + x.cafeina * cuantas(x.id), 0);
+  const entrena = ['gimnasio', 'cancha', 'partido'].includes(tipo);
+  const meta = perfil.peso ? Math.round((perfil.peso * 35 + (entrena ? 750 : 0)) / 100) * 100 : null;
+  const tope = adulto ? 400 : perfil.peso ? Math.round(perfil.peso * 3) : null;
+  const litros = v => `${num(Math.round(v / 100) / 10)} L`;
+  const vacio = !ml, hayAyer = ayer.agua > 0 || Object.values(ayer.bebidas).some(v => v > 0);
+
+  const nombre = h('input', { type: 'text', id: 'bebida-nombre', maxlength: 30, placeholder: 'Ej.: kombucha', required: true });
+  const tam = h('input', { type: 'number', id: 'bebida-ml', min: 30, max: 2000, inputmode: 'numeric', value: 250, required: true });
+  const mg = h('input', { type: 'number', id: 'bebida-mg', min: 0, max: 400, inputmode: 'numeric', value: 0 });
+
+  return h('section', { class: 'tarjeta' }, h('h2', {}, 'Lo que tomé hoy'),
+    h('p', { class: 'vasos' }, litros(ml)),
+    meta && h('p', { class: 'nota' }, `Meta orientativa de hoy: ${litros(meta)}. Con calor, más.`),
+    h('p', {}, h('strong', {}, `Cafeína aproximada: ${cafeina} mg`), tope ? ` de un máximo de ${tope} mg` : ''),
+    tope && cafeina > tope && h('p', { class: 'nota atencion' }, 'Pasaste el máximo recomendado de cafeína. Sigue con agua.'),
+    vacio && hayAyer && h('button', { class: 'sec', type: 'button', onclick: () => {
+      marca.agua = ayer.agua; marca.bebidas = { ...ayer.bebidas }; guardarMarca(estado, hoy, marca);
+    } }, 'Igual que ayer'),
+    lista.map(x => h('div', { class: 'bebida' },
+      h('span', {}, x.nombre),
+      h('button', { class: 'sec', type: 'button', 'aria-label': `Quitar ${x.nombre}`, disabled: !cuantas(x.id), onclick: () => poner(x.id, cuantas(x.id) - 1) }, '−'),
+      h('b', {}, String(cuantas(x.id))),
+      h('button', { class: 'sec', type: 'button', 'aria-label': `Sumar ${x.nombre}`, onclick: () => poner(x.id, cuantas(x.id) + 1) }, '+'))),
+    h('details', {}, h('summary', {}, 'Agregar otra bebida'),
+      h('form', { onsubmit: e => {
+        e.preventDefault();
+        const t = nombre.value.trim();
+        if (!t) return;
+        guardarPerfil(estado, { ...perfil, bebidas: [...perfil.bebidas, { id: 'beb_' + Date.now().toString(36), nombre: t, ml: Number(tam.value) || 250, cafeina: Number(mg.value) || 0 }] });
+      } },
+        h('label', { for: 'bebida-nombre' }, 'Nombre'), nombre,
+        h('label', { for: 'bebida-ml' }, 'Tamaño (ml)'), tam,
+        h('label', { for: 'bebida-mg' }, 'Cafeína (mg), si la sabes'), mg,
+        h('button', { class: 'sec', type: 'submit' }, 'Agregar')),
+      perfil.bebidas.map(x => h('button', { class: 'enlace peligro', type: 'button', onclick: () => guardarPerfil(estado, { ...perfil, bebidas: perfil.bebidas.filter(y => y.id !== x.id) }) }, `Borrar ${x.nombre}`))),
+    h('ul', { class: 'nota' },
+      h('li', {}, 'El café, el mate y la bebida zero también suman líquido, pero que el agua sea la base.'),
+      h('li', {}, 'Evita la cafeína en las 6 horas antes de dormir.'),
+      h('li', {}, 'El mate o café muy caliente irrita: déjalo entibiar.'),
+      tipo === 'partido' && h('li', {}, 'Antes de jugar, evita las bebidas con gas.')));
 }
 
 function libresSemana(estado, f) {
