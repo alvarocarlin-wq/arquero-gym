@@ -55,6 +55,12 @@ legend { font-weight: 700; margin-bottom: .4rem; padding: 0; }
 .lista-pasos { padding-left: 1.3rem; }
 .lista-pasos li { margin: .25rem 0; }
 .lista-pasos .enlace { text-align: left; justify-content: flex-start; padding-left: 0; }
+#actualizar { width: calc(100% - 1.6rem); margin: calc(.5rem + env(safe-area-inset-top)) .8rem 0; }
+.serie-editar { display: flex; align-items: center; gap: .4rem; margin: .3rem 0; }
+.serie-editar > span { width: 3.8rem; flex: none; font-size: .85rem; }
+.serie-editar label { display: flex; flex: 1; align-items: center; gap: .25rem; margin: 0; min-width: 0; font-size: .85rem; }
+.serie-editar input { min-width: 0; padding: .3rem; text-align: center; }
+.serie-editar button { width: 3rem; flex: none; margin: 0; padding: 0; }
 ul, ol { padding-left: 1.3rem; }
 
 #nav { position: fixed; bottom: 0; left: 0; right: 0; display: grid; grid-template-columns: repeat(6, 1fr); background: var(--tarjeta); border-top: 1px solid var(--borde); padding-bottom: env(safe-area-inset-bottom); z-index: 5; }

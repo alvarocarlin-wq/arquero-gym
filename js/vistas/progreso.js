@@ -2,6 +2,7 @@ import * as db from '../db.js';
 import * as P from '../plan.js';
 import { h, aviso, confirmar, num } from '../ui.js';
 import { abrirReporte } from '../reporte.js';
+import { historialSesiones } from './historial.js';
 
 let elegido = null, testElegido = 'vertical';
 
@@ -49,6 +50,7 @@ export function progresoVista(estado) {
     logros(estado),
     h('section', { class: 'tarjeta' }, h('h2', {}, 'Peso por ejercicio (kg)'),
       ids.length ? [selector, grafico(pesos, 'kg'), tabla(pesos, 'kg')] : h('p', {}, 'Cuando guardes una sesión con pesos, aquí verás tu avance.')),
+    historialSesiones(estado),
     h('section', { class: 'tarjeta' }, h('h2', {}, 'Tests físicos'), selTest,
       test.menorEsMejor && h('p', { class: 'nota' }, 'En este test, un número menor es mejor.'),
       medidas.length ? grafico(medidas, test.unidad) : h('p', {}, 'Aún no hay mediciones.'),

@@ -3,14 +3,17 @@ import * as db from '../db.js';
 import * as P from '../plan.js';
 import { h, aviso } from '../ui.js';
 import { textoReporte } from '../reporte.js';
-import { tipoDe } from './comida.js';
+import { tipoDe, objetivos, consumo, perfilDe } from './comida.js';
+import { bajando } from '../cuerpo.js';
 
-const PEDIDO = `Eres mi ayudante de entrenamiento y alimentación. Soy arquero de fútbol.
+const pedido = quiereBajar => `Eres mi ayudante de entrenamiento y alimentación. Soy arquero de fútbol.
 Con los datos de abajo, responde en español y en menos de 300 palabras:
 1. Qué estoy haciendo bien.
 2. Hasta 3 cambios concretos para esta semana (entrenamiento, comida, bebida o descanso).
 3. Señales de alerta que deba revisar con un médico, kinesiólogo o nutricionista.
-No inventes datos que no estén. No propongas dietas para bajar de peso ni entrenar con dolor.`;
+No inventes datos que no estén. ${quiereBajar
+    ? 'Mi objetivo es bajar de peso de forma gradual sin perder rendimiento: tenlo en cuenta, sin dietas extremas ni entrenar con dolor.'
+    : 'No propongas dietas para bajar de peso ni entrenar con dolor.'}`;
 
 export function resumenParaIA(estado, dias = 7) {
   const hoy = P.hoy(), n = estado.nutricion;
@@ -18,11 +21,21 @@ export function resumenParaIA(estado, dias = 7) {
   // El nombre no se incluye: no hace falta para analizar.
   const sinNombre = { ...estado, ajustes: { ...estado.ajustes, perfil: { ...estado.ajustes.perfil, nombre: '' } } };
   const bebidas = [...n.bebidas, ...(perfil.bebidas || [])];
+  const adulto = estado.ajustes.perfil.edad >= 18;
+  // Las cifras del cuerpo y de energía solo para adultos sin problemas con la alimentación.
+  const cifras = adulto && !perfil.cuidado;
+  const quiereBajar = cifras && bajando(estado, perfilDe(estado));
+  const pesajes = (perfil.pesos || []).slice(-4).map(x => `${P.corta(x.fecha)} ${x.kg} kg`);
   const datos = [
     !perfil.cuidado && perfil.peso && `Peso: ${perfil.peso} kg`, !perfil.cuidado && perfil.estatura && `Estatura: ${perfil.estatura} cm`,
+    cifras && perfil.cintura && `Cintura: ${perfil.cintura} cm`,
+    cifras && (quiereBajar ? `Objetivo: bajar de forma gradual${perfil.meta ? ` hasta ${perfil.meta} kg` : ''}` : 'Objetivo: mantener el peso'),
+    cifras && pesajes.length > 1 && `Pesajes: ${pesajes.join(', ')}`,
+    cifras && n.ayuno[perfil.ayuno] && `Ayuno intermitente: ${n.ayuno[perfil.ayuno].nombre}`,
+    adulto && perfil.creatina && 'Tomo creatina',
     perfil.alergias?.length && `Alergias: ${perfil.alergias.map(a => n.alergias[a]).join(', ')}`
   ].filter(Boolean);
-  const lineas = [PEDIDO];
+  const lineas = [pedido(quiereBajar)];
   if (perfil.cuidado) lineas.push('He tenido problemas con la alimentación: no hables de peso, calorías ni dietas.');
   lineas.push('', textoReporte(sinNombre, dias));
   if (datos.length) lineas.push('', datos.join(' · '));
@@ -36,9 +49,14 @@ export function resumenParaIA(estado, dias = 7) {
     const alimentos = [...n.alimentos, ...(perfil.propios || [])];
     const comido = Object.values(m?.comido || {}).flatMap(c => Object.entries(c)).map(([id, v]) => `${alimentos.find(a => a.id === id)?.nombre || id} x${v}`);
     if (!texto && !tomado.length && !libres && !comido.length) continue;
-    lineas.push(`${P.DIAS[P.diaSemana(f)]} ${P.corta(f)} (${n.dias[tipoDe(estado, f)].nombre.toLowerCase()}):`);
+    const tipo = tipoDe(estado, f), o = cifras ? objetivos(estado, tipo) : null;
+    lineas.push(`${P.DIAS[P.diaSemana(f)]} ${P.corta(f)} (${n.dias[tipo].nombre.toLowerCase()}${o?.kcal ? `; meta aprox. ${o.kcal} kcal y ${o.prot} g de proteína` : ''}):`);
     if (texto) lineas.push(`  ${texto.replace(/\n+/g, '\n  ')}`);
     if (comido.length) lineas.push(`  Comí: ${comido.join(', ')}`);
+    if (comido.length && cifras) {
+      const c = consumo(estado, f);
+      lineas.push(`  Anotado: unas ${c.kcal} kcal, ${c.prot} g de proteína y ${c.carb} g de carbohidratos`);
+    }
     if (tomado.length) lineas.push(`  Tomé: ${tomado.join(', ')}`);
     if (libres) lineas.push(`  Comidas libres: ${libres}`);
   }
@@ -80,7 +98,7 @@ export function diarioVista(estado) {
       h('button', { class: 'pri', type: 'button', onclick: copiar }, 'Copiar resumen'),
       h('button', { class: 'sec', type: 'button', onclick: () => { vistaPrevia.textContent = resumenParaIA(estado); vistaPrevia.hidden = !vistaPrevia.hidden; } }, 'Ver qué se copia'),
       vistaPrevia,
-      h('p', { class: 'nota' }, 'Incluye tu edad, lesiones, peso, sesiones, bebidas y diario (no tu nombre). Al pegarlo, esos datos salen de tu teléfono. La IA puede equivocarse: no reemplaza a un profesional.')),
+      h('p', { class: 'nota' }, 'Incluye tu edad, lesiones, peso y objetivo, sesiones, comidas, bebidas y diario (no tu nombre). Al pegarlo, esos datos salen de tu teléfono. La IA puede equivocarse: no reemplaza a un profesional.')),
     anteriores.length > 0 && h('section', { class: 'tarjeta' }, h('h2', {}, 'Días anteriores'),
       anteriores.map(k => h('details', {}, h('summary', {}, P.corta(k.slice(7))), h('p', { class: 'texto-diario' }, estado.diario[k].texto)))),
     h('a', { class: 'boton sec', href: '#hoy' }, '‹ Volver a Hoy')

@@ -11,6 +11,9 @@ python -m http.server 8765 --bind 127.0.0.1
 
 Luego abre http://localhost:8765. No sirve abrir `index.html` con doble clic.
 
+En http://localhost:8765/pruebas.html se revisan el respaldo, las lesiones, el peso sugerido, la semana, las metas y el
+historial con datos inventados. Ábrela después de cambiar el programa o el código.
+
 ## Editar el programa
 
 Todo el programa está en `data/programa.json`. Ábrelo con el Bloc de notas u otro editor.
@@ -63,7 +66,14 @@ Si no hay una foto adecuada, usa `"dibujo": "mi_dibujo"` y define las dos postur
 `DIBUJOS` dentro de `herramientas/generar_recursos.py`; `herramientas/render3d.py` las convierte en un atleta 3D
 (requiere `pip install numpy`; tarda unos minutos). La app lo marca como "Ilustración referencial".
 
-Si reemplazas una imagen conservando su nombre, sube el número de `arquero-gym-v3` en `sw.js`.
+### Que el cambio llegue a los teléfonos
+
+La app abre desde la copia guardada en el teléfono, sin esperar a la red.
+
+- **Código, estilos o imágenes:** sube el número de `CACHE` en `sw.js` (por ejemplo `arquero-gym-v15` → `v16`).
+  Sin eso, los teléfonos siguen con la versión anterior. Al detectarla, la app ofrece **Actualizar**.
+- **`data/programa.json` y `data/nutricion.json`:** se renuevan solos; el cambio se ve al abrir la app por segunda vez.
+  Un archivo con un error de escritura no reemplaza la copia que ya funciona.
 
 Si la app muestra "No se pudo abrir la app", casi siempre es una coma o comilla que falta en el JSON.
 
@@ -71,7 +81,7 @@ Si la app muestra "No se pudo abrir la app", casi siempre es una coma o comilla 
 
 - Se programa semana a semana en **Programa → Programar semana**: gimnasio, cancha, partido y pretemporada.
 - Víspera de partido: solo sesión B, con 2 series. Dos días antes: B o C sin curl nórdico. Día después: B o movilidad.
-- Si completas todas las series y marcas "Fácil" o "Bien", sugiere subir el peso.
+- El peso sugerido sube solo tras 2 sesiones completas marcadas "Fácil" o "Bien" (3 si el salto es grande) y se convierte al cambiar las repeticiones.
 - Semanas 4 y 8: descarga y test de salto. Al terminar la 8 empieza un nuevo ciclo con tu historial.
 - Para que otra persona use una réplica, basta con que la instale en su teléfono y complete Ajustes.
 
@@ -95,10 +105,12 @@ Si la app muestra "No se pudo abrir la app", casi siempre es una coma o comilla 
 
 ## Funciones para el seguimiento
 
-- **Bienestar:** antes de cada sesión pregunta por sueño, cansancio y dolor. Si llegas mal, quita una serie y baja 1 punto de RPE; con dolor articular, además quita los saltos. Se puede omitir.
+- **Bienestar:** antes de cada sesión pregunta por sueño, cansancio y dolor. Si llegas mal, quita una serie y baja 1 punto de RPE; con dolor articular pregunta dónde, quita los saltos y lo que carga esa zona. Se puede omitir.
+- **Corregir:** **Progreso → Mis sesiones** permite cambiar pesos y repeticiones o borrar una sesión. Los pesajes se borran en Ajustes.
+- **Sesión sin terminar:** si quedó abierta de otro día, la app pregunta si guardarla, continuarla o descartarla.
 - **Tests:** en Progreso. Se editan en `tests` dentro de `data/programa.json`.
 - **Reporte:** **Progreso → Enviar reporte al entrenador** arma un texto de 7 días o 4 semanas para compartir o enviar por correo. Tú lo envías; la app no manda nada sola.
-- **Varios arqueros:** en Ajustes. El respaldo exporta solo el arquero activo. El reporte y el respaldo contienen datos personales: compártelos solo con quien corresponda.
+- **Varios arqueros:** en Ajustes. El respaldo exporta solo el arquero activo, con su nombre y la fecha en el archivo. El reporte y el respaldo contienen datos personales: compártelos solo con quien corresponda.
 
 ## Publicar en GitHub Pages
 
@@ -137,6 +149,7 @@ En iPhone instala primero y registra tus datos desde el ícono: Safari y la app 
 ```
 index.html, manifest.webmanifest, sw.js
 css/          estilos
+pruebas.html  revisión automática en el navegador
 js/           app.js, plan.js (reglas), db.js (datos), ui.js, vistas/
 data/         programa.json
 img/          fotos y dibujos

@@ -1,7 +1,7 @@
 // Peso, evaluación y seguimiento. Orientativo: no reemplaza a un médico ni a un nutricionista.
 import * as db from './db.js';
 import * as P from './plan.js';
-import { h, num, aviso } from './ui.js';
+import { h, num, aviso, confirmar } from './ui.js';
 import { grafico } from './vistas/progreso.js';
 
 export const IMC_PISO = 20;            // bajo esto no se ofrece déficit a un deportista
@@ -35,9 +35,15 @@ export function puedeBajar(estado, p) {
 // Verdadero mientras el objetivo sea bajar y todavía tenga sentido.
 export const bajando = (estado, p) => p.objetivo === 'bajar' && puedeBajar(estado, p) && !(p.meta && p.peso <= p.meta);
 
-function seguimiento(p, bajandoAhora, conMeta) {
+async function borrarPesaje(p, x, guardar) {
+  if (!await confirmar('Borrar pesaje', `¿Borrar ${num(x.kg)} kg del ${P.corta(x.fecha)}?`, 'Borrar')) return;
+  const pesos = p.pesos.filter(y => y !== x);
+  guardar({ ...p, pesos, peso: pesos.length ? pesos[pesos.length - 1].kg : null });
+}
+
+function seguimiento(p, bajandoAhora, conMeta, guardar) {
   const pesos = p.pesos;
-  if (!pesos.length) return h('p', {}, 'Guarda tu peso una vez por semana, en ayunas y el mismo día, para ver la tendencia.');
+  if (!pesos.length) return h('p', {}, 'Anota tu peso una vez por semana, en ayunas y el mismo día, para ver la tendencia.');
   const ultimo = pesos[pesos.length - 1];
   const hace4 = P.sumar(ultimo.fecha, -28);
   const base = pesos.find(x => x.fecha >= hace4) || pesos[0];
@@ -51,29 +57,34 @@ function seguimiento(p, bajandoAhora, conMeta) {
     porSemana !== null && porSemana < -ultimo.kg * 0.01 && h('p', { class: 'tarjeta atencion' }, 'Estás bajando muy rápido. Come un poco más y, si sigue, consulta a un profesional.'),
     bajandoAhora && ultimo.kg > p.meta && p.meta && h('p', {}, h('strong', {}, `Faltan ${num(uno(ultimo.kg - p.meta))} kg para tu meta`), ` (unas ${Math.ceil((ultimo.kg - p.meta) / 0.4)} semanas a 0,4 kg por semana).`),
     conMeta && p.meta && ultimo.kg <= p.meta && h('p', {}, h('strong', {}, 'Llegaste a tu meta. La app vuelve a calcular para mantener.')),
-    h('ul', {}, [...pesos].reverse().slice(0, 8).map(x => h('li', {}, `${P.corta(x.fecha)}: ${num(x.kg)} kg${x.cintura ? ` · cintura ${num(x.cintura)} cm` : ''}`)))
+    h('ul', { class: 'registros' }, [...pesos].reverse().slice(0, 8).map(x => h('li', {},
+      h('span', {}, `${P.corta(x.fecha)}: ${num(x.kg)} kg${x.cintura ? ` · cintura ${num(x.cintura)} cm` : ''}`),
+      h('button', { type: 'button', class: 'enlace peligro', 'aria-label': `Borrar el pesaje del ${P.corta(x.fecha)}`, onclick: () => borrarPesaje(p, x, guardar) }, 'Borrar'))))
   ];
 }
 
 export function seccionCuerpo(estado, p, guardar) {
   const edad = estado.ajustes.perfil.edad;
   const entrada = (id, min, max, paso, valor) => h('input', { type: 'number', id, min, max, step: paso, inputmode: 'decimal', value: valor ?? '' });
-  const peso = entrada('peso', 30, 200, '0.1', p.peso), estatura = entrada('estatura', 120, 230, '1', p.estatura), cintura = entrada('cintura', 40, 180, '0.5', p.cintura);
+  // El peso parte vacío: solo se crea un pesaje si se escribe uno.
+  const peso = entrada('peso', 30, 200, '0.1', null), estatura = entrada('estatura', 120, 230, '1', p.estatura), cintura = entrada('cintura', 40, 180, '0.5', p.cintura);
   const sexo = h('select', { id: 'sexo' }, h('option', { value: '' }, 'Sin indicar'), h('option', { value: 'h' }, 'Hombre'), h('option', { value: 'm' }, 'Mujer'));
   sexo.value = p.sexo || '';
   const e = evaluar(p), adulto = edad >= 18;
 
+  if (p.peso) peso.placeholder = `Último: ${num(p.peso)}`;
   const formulario = h('form', { onsubmit: ev => {
     ev.preventDefault();
     const kg = Number(peso.value) || null, cm = Number(estatura.value) || null, c = Number(cintura.value) || null;
     const pesos = kg ? [...p.pesos.filter(x => x.fecha !== P.hoy()), { fecha: P.hoy(), kg, ...(c && { cintura: c }) }] : p.pesos;
-    guardar({ ...p, peso: kg, estatura: cm, cintura: c, sexo: sexo.value, pesos });
-    aviso('Guardado');
+    for (const campo of ev.target.querySelectorAll('input, select')) delete campo.dataset.escrito;
+    guardar({ ...p, peso: kg ?? p.peso, estatura: cm, cintura: c, sexo: sexo.value, pesos });
+    aviso(kg ? 'Pesaje guardado' : 'Datos guardados');
   } },
     h('label', { for: 'sexo' }, 'Sexo'), sexo,
-    h('label', { for: 'peso' }, 'Peso (kg)'), peso,
     h('label', { for: 'estatura' }, 'Estatura (cm)'), estatura,
     h('label', { for: 'cintura' }, 'Cintura (cm), a la altura del ombligo'), cintura,
+    h('label', { for: 'peso' }, 'Peso de hoy (kg). Déjalo vacío si no te pesaste'), peso,
     h('button', { class: 'pri', type: 'submit' }, 'Guardar'));
 
   let resultado;
@@ -119,7 +130,7 @@ export function seccionCuerpo(estado, p, guardar) {
     formulario,
     resultado,
     h('h3', {}, 'Seguimiento'),
-    seguimiento(p, bajando(estado, p), adulto && p.objetivo === 'bajar'),
+    seguimiento(p, bajando(estado, p), adulto && p.objetivo === 'bajar', guardar),
     h('p', { class: 'nota' }, 'El IMC y la cintura son orientativos. No reemplazan la evaluación de un médico o nutricionista.'),
     enlace);
 }

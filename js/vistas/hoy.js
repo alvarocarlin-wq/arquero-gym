@@ -157,6 +157,13 @@ function preguntarBienestar(prog) {
 
 // ------------------------------------------------------------ pantalla Hoy
 export function hoyVista(estado) {
+  if (estado.activa && olvidada(estado.activa)) {
+    if (estado.activa.pasos.some(p => p.hechas.length)) return sesionPendiente(estado);
+    // Sin series anotadas no hay nada que perder.
+    quitarReloj(estado);
+    estado.activa = null;
+    estado.guardarActiva();
+  }
   if (estado.activa) return sesionVista(estado);
   const f = P.hoy();
   const lunes = P.lunesDe(f);
@@ -228,6 +235,32 @@ export function hoyVista(estado) {
     Object.entries(estado.prog.sesiones).map(([k, s]) => h('button', { class: 'sec', type: 'button', onclick: () => empezar(estado, k) },
       h('b', {}, k), `${s.nombre}${P.hecha(estado, lunes, k) ? ' ✔' : ''}`))));
   return salida;
+}
+
+// Una sesión de otro día que quedó abierta hace horas. Pasar la medianoche entrenando no cuenta.
+const olvidada = a => a.fecha !== P.hoy() && a.retomada !== P.hoy() && Date.now() - a.inicio > 6 * 3600e3;
+
+async function descartar(estado) {
+  if (!await confirmar('Descartar sesión', 'No se guardará nada de esta sesión.', 'Descartar')) return;
+  quitarReloj(estado);
+  estado.activa = null;
+  await estado.guardarActiva();
+  estado.pintar();
+}
+
+function sesionPendiente(estado) {
+  const a = estado.activa;
+  const series = a.pasos.reduce((n, p) => n + p.hechas.length, 0);
+  quitarReloj(estado);
+  return [
+    h('header', { class: 'cabecera' }, h('h1', {}, 'Hoy'), h('p', {}, fechaLarga(P.hoy()))),
+    h('div', { class: 'tarjeta atencion' },
+      h('h2', {}, 'Quedó una sesión sin terminar'),
+      h('p', {}, `${estado.prog.sesiones[a.sesion].nombre}, del ${fechaLarga(a.fecha).toLowerCase().replace(',', '')}, con ${series} ${series === 1 ? 'serie anotada' : 'series anotadas'}.`),
+      h('button', { class: 'pri', type: 'button', onclick: () => registrar(estado) }, 'Guardar lo hecho'),
+      h('button', { class: 'sec', type: 'button', onclick: async () => { a.retomada = P.hoy(); await estado.guardarActiva(); estado.pintar(); } }, 'Continuar'),
+      h('button', { class: 'enlace peligro', type: 'button', onclick: () => descartar(estado) }, 'Descartar'))
+  ];
 }
 
 const fechaLarga = f => {
@@ -368,7 +401,7 @@ function sesionVista(estado) {
   const completo = hechas >= paso.series;
   return [
     h('header', { class: 'cabecera sesion' },
-      h('p', {}, `Sesión ${a.sesion} · ${paso.bloque} · ${a.idx + 1} de ${total}`),
+      h('p', {}, `Sesión ${a.sesion} · ${paso.bloque} · ${a.idx + 1} de ${total}${a.fecha === P.hoy() ? '' : ` · del ${P.corta(a.fecha)}`}`),
       h('progress', { max: total, value: a.pasos.filter(p => p.hechas.length >= p.series).length, 'aria-label': 'Avance de la sesión' })),
     a.aligerada && h('p', { class: 'tarjeta atencion' }, 'Sesión aligerada según cómo llegas hoy: menos series y menor esfuerzo.'),
     a.bienestar?.dolor && h('p', { class: 'tarjeta atencion' }, textoDolor(estado.prog, a.bienestar)),
@@ -408,10 +441,7 @@ function sesionVista(estado) {
     h('div', { class: 'fila' },
       h('button', { class: 'enlace', type: 'button', onclick: () => listaPasos(estado, ir) }, 'Ver toda la sesión'),
       a.idx < total - 1 && h('button', { class: 'enlace', type: 'button', onclick: () => terminar(estado) }, 'Terminar ahora'),
-      h('button', { class: 'enlace peligro', type: 'button', onclick: async () => {
-        if (!await confirmar('Descartar sesión', 'No se guardará nada de esta sesión.', 'Descartar')) return;
-        quitarReloj(estado); estado.activa = null; await estado.guardarActiva(); estado.pintar();
-      } }, 'Descartar')),
+      h('button', { class: 'enlace peligro', type: 'button', onclick: () => descartar(estado) }, 'Descartar')),
     barraFija()
   ];
 
@@ -455,10 +485,18 @@ async function terminar(estado) {
   if (!series) return aviso('Marca al menos una serie antes de terminar.');
   const parcial = P.avanceDe(a.pasos) < P.MINIMO_HECHA;
   if (faltan && !await confirmar('Terminar sesión', `Quedan ${faltan} ejercicios sin completar.${parcial ? ' Se guardará como parcial y la sesión seguirá pendiente.' : ''}`, 'Guardar')) return;
+  await registrar(estado);
+}
+
+async function registrar(estado) {
+  const a = estado.activa;
+  const faltan = a.pasos.some(p => p.hechas.length < p.series);
+  const series = a.pasos.reduce((n, p) => n + p.hechas.length, 0);
+  const minutos = Math.max(1, Math.round((Date.now() - a.inicio) / 60000));
   const registro = {
     id: `${a.fecha}-${a.sesion}-${a.inicio}`, sesion: a.sesion, lunes: a.lunes, fecha: a.fecha, inicio: a.inicio,
     lugar: a.lugar, ciclo: a.ciclo, n: a.n, descarga: a.descarga, completa: !faltan, avance: P.avanceDe(a.pasos), bienestar: a.bienestar, aligerada: a.aligerada,
-    ejercicios: a.pasos.filter(p => p.hechas.length).map(p => ({ id: p.id, series: p.series, reps: p.reps, hechas: p.hechas, sensacion: p.sensacion }))
+    ejercicios: a.pasos.filter(p => p.hechas.length).map(p => ({ id: p.id, tipo: p.tipo, series: p.series, reps: p.reps, hechas: p.hechas, sensacion: p.sensacion }))
   };
   await db.guardar('sesiones', registro);
   estado.sesiones.push(registro);
@@ -466,5 +504,7 @@ async function terminar(estado) {
   estado.activa = null;
   await estado.guardarActiva();
   estado.pintar();
-  dialogo('¡Sesión guardada!', h('p', {}, `${series} series en ${Math.max(1, Math.round((Date.now() - a.inicio) / 60000))} min.`), [{ texto: 'Cerrar', clase: 'pri' }]);
+  // En una sesión guardada días después, la duración no significa nada.
+  dialogo('¡Sesión guardada!', [h('p', {}, `${series} ${series === 1 ? 'serie' : 'series'}${minutos < 360 ? ` en ${minutos} min` : ''}.`),
+    h('p', { class: 'nota' }, 'Si anotaste algo mal, corrígelo en Progreso → Mis sesiones.')], [{ texto: 'Cerrar', clase: 'pri' }]);
 }

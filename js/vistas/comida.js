@@ -1,11 +1,11 @@
 import * as db from '../db.js';
 import * as P from '../plan.js';
-import { h, num, aviso } from '../ui.js';
+import { h, num, aviso, confirmar } from '../ui.js';
 import { bajando, imcDe, DEFICIT, IMC_PISO } from '../cuerpo.js';
 
 const COMIDAS = { d: 'Desayuno', a: 'Almuerzo', c: 'Colación', e: 'Colación 2', n: 'Cena' };
 const PESTANAS = { hoy: 'Hoy', semana: 'Semana', compras: 'Compras', mios: 'Mis alimentos' };
-let pestana = 'hoy', tipoElegido = null;
+let pestana = 'hoy', tipoElegido = null;   // { fecha, tipo }: la elección vale solo por el día
 
 export function tipoDe(estado, f) {
   const lunes = P.lunesDe(f), i = P.diaSemana(f);
@@ -18,9 +18,12 @@ export function tipoDe(estado, f) {
 
 const PERFIL = { peso: null, estatura: null, alergias: [], fuera: [], propios: [], ayuno: 'no', cuidado: false, creatina: false, pesos: [], bebidas: [], sexo: '', cintura: null, objetivo: 'mantener', meta: null };
 export const perfilDe = estado => ({ ...PERFIL, ...estado.comidaPerfil });
-export const guardarPerfil = async (estado, p) => {
+export const anotarPerfil = (estado, p) => {
   estado.comidaPerfil = p;
-  await db.guardar('kv', { k: 'perfil-comida', v: p });
+  return db.guardar('kv', { k: 'perfil-comida', v: p });
+};
+export const guardarPerfil = async (estado, p) => {
+  await anotarPerfil(estado, p);
   estado.pintar();
 };
 const marcaDe = (estado, f) => ({ agua: 0, hechos: [], cambios: {}, libres: [], bebidas: {}, comido: {}, ...estado.comida['comida-' + f] });
@@ -175,9 +178,9 @@ export function comidaVista(estado) {
 function vistaHoy(estado) {
   const n = estado.nutricion, perfil = perfilDe(estado);
   const hoy = P.hoy(), marca = marcaDe(estado, hoy);
-  const real = tipoDe(estado, hoy), tipo = tipoElegido || real, dia = n.dias[tipo];
+  const real = tipoDe(estado, hoy), tipo = tipoElegido?.fecha === hoy ? tipoElegido.tipo : real, dia = n.dias[tipo];
   const adulto = estado.ajustes.perfil.edad >= 18;
-  const selector = h('select', { id: 'tipo-dia', 'aria-label': 'Tipo de día', onchange: e => { tipoElegido = e.target.value; estado.pintar(); } },
+  const selector = h('select', { id: 'tipo-dia', 'aria-label': 'Tipo de día', onchange: e => { tipoElegido = { fecha: hoy, tipo: e.target.value }; estado.pintar(); } },
     Object.entries(n.dias).map(([k, d]) => h('option', { value: k }, d.nombre + (k === real ? ' (hoy)' : ''))));
   selector.value = tipo;
   const menu = menuDelDia(estado, hoy, tipo);
@@ -287,7 +290,7 @@ function meta(estado, tipo) {
 }
 
 // Proteína según el peso (con tope si el peso es alto para la estatura), 25 % de grasa y el resto carbohidratos.
-function objetivos(estado, tipo) {
+export function objetivos(estado, tipo) {
   const p = perfilDe(estado);
   if (!p.peso) return null;
   const referencia = p.estatura ? Math.min(p.peso, 27 * (p.estatura / 100) ** 2) : p.peso;
@@ -380,7 +383,9 @@ function tarjetaBebidas(estado, tipo, adulto) {
         h('label', { for: 'bebida-ml' }, 'Tamaño (ml)'), tam,
         h('label', { for: 'bebida-mg' }, 'Cafeína (mg), si la sabes'), mg,
         h('button', { class: 'sec', type: 'submit' }, 'Agregar')),
-      perfil.bebidas.map(x => h('button', { class: 'enlace peligro', type: 'button', onclick: () => guardarPerfil(estado, { ...perfil, bebidas: perfil.bebidas.filter(y => y.id !== x.id) }) }, `Borrar ${x.nombre}`))),
+      perfil.bebidas.map(x => h('button', { class: 'enlace peligro', type: 'button', onclick: async () => {
+        if (await confirmar('Borrar bebida', `¿Borrar ${x.nombre}?`, 'Borrar')) guardarPerfil(estado, { ...perfil, bebidas: perfil.bebidas.filter(y => y.id !== x.id) });
+      } }, `Borrar ${x.nombre}`))),
     h('ul', { class: 'nota' },
       h('li', {}, 'El café, el mate y la bebida zero también suman líquido, pero que el agua sea la base.'),
       h('li', {}, 'Evita la cafeína en las 6 horas antes de dormir.'),
@@ -436,7 +441,9 @@ function vistaMios(estado) {
     h('input', { type: 'checkbox', checked: marcada, onchange: e => al(e.target.checked) }), h('span', {}, texto));
 
   const nombre = h('input', { type: 'text', id: 'nuevo-alimento', maxlength: 30, placeholder: 'Ej.: betarraga' });
+  // Sin grupo por defecto: una sopaipilla no debe quedar como verdura.
   const grupo = h('select', { id: 'nuevo-grupo', 'aria-label': 'Grupo del alimento' },
+    h('option', { value: '' }, 'Elige el grupo…'),
     Object.entries(n.grupos).filter(([g]) => g !== 'extra').map(([g, t]) => h('option', { value: g }, t)));
 
   const kcal = h('input', { type: 'number', id: 'nuevo-kcal', min: 0, max: 1500, inputmode: 'numeric' });
@@ -458,12 +465,15 @@ function vistaMios(estado) {
         e.preventDefault();
         const t = nombre.value.trim();
         if (!t) return;
+        if (!grupo.value) return aviso('Elige a qué grupo pertenece.');
         if ([...n.alimentos, ...perfil.propios].some(a => a.nombre.toLowerCase() === t.toLowerCase())) return aviso('Ese alimento ya está en la lista');
         cambiar({ propios: [...perfil.propios, { id: 'mio_' + Date.now().toString(36), nombre: t, grupo: grupo.value, kcal: Number(kcal.value) || 0 }] });
       } }, h('label', { for: 'nuevo-alimento' }, 'Nombre'), nombre, grupo,
         h('label', { for: 'nuevo-kcal' }, 'Calorías por porción, si las sabes'), kcal,
         h('button', { class: 'sec', type: 'submit' }, 'Agregar')),
-      perfil.propios.map(a => h('button', { class: 'enlace peligro', type: 'button', onclick: () => cambiar({ propios: perfil.propios.filter(x => x.id !== a.id) }) }, `Borrar ${a.nombre}`))),
+      perfil.propios.map(a => h('button', { class: 'enlace peligro', type: 'button', onclick: async () => {
+        if (await confirmar('Borrar alimento', `¿Borrar ${a.nombre}? Dejará de contarse en los días en que lo anotaste.`, 'Borrar')) cambiar({ propios: perfil.propios.filter(x => x.id !== a.id) });
+      } }, `Borrar ${a.nombre}`))),
     h('section', { class: 'tarjeta' }, h('h2', {}, 'Ayuno y creatina'),
       !adulto ? h('p', {}, 'Disponibles solo para mayores de 18 años. Antes de eso, consulta a un médico o nutricionista.') : [
         casilla('He tenido problemas con la alimentación', perfil.cuidado, si => cambiar({ cuidado: si, ayuno: si ? 'no' : perfil.ayuno })),

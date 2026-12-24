@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Pruebas · Arquero Gym</title>
+  <style>
+    body { font: 16px/1.5 system-ui, sans-serif; margin: 1rem auto; max-width: 40rem; padding: 0 1rem; }
+    li.mal { color: #b00020; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <h1>Pruebas de Arquero Gym</h1>
+  <p>Usan datos inventados: no leen ni cambian lo guardado en este teléfono.</p>
+  <p id="resumen" role="status">Probando…</p>
+  <ul id="lista"></ul>
+  <script type="module">
+    import * as P from './js/plan.js';
+    import { validarRespaldo, textoImportar, nombreRespaldo } from './js/vistas/ajustes.js';
+    import { corregirSesion } from './js/vistas/historial.js';
+    import { objetivos, comidaVista } from './js/vistas/comida.js';
+    import { puedeBajar } from './js/cuerpo.js';
+
+    const prog = await (await fetch('data/programa.json')).json();
+    const nutricion = await (await fetch('data/nutricion.json')).json();
+    const LUNES = '2030-01-07';   // una semana futura, para que no dependa del día de hoy
+
+    const estado = ({ perfil = {}, cuerpo = null, lugar = 'gym', sesiones = [], gym = [0, 2, 4] } = {}) => ({
+      prog, nutricion, semanas: {}, sesiones, saltos: [], comida: {}, diario: {}, comidaPerfil: cuerpo,
+      ajustes: { fechaInicio: LUNES, diasGym: gym, diasCancha: [1, 3], partido: 6, minutos: 60, lugar, perfil: { edad: 25, nivel: 'principiante', lesiones: [], ...perfil } }
+    });
+    // Una sesión pasada con un solo ejercicio, todas las series iguales.
+    const sesion = (fecha, id, peso, reps = 8, sensacion = 'bien', series = 3) => ({
+      id: fecha + id, sesion: 'A', fecha, inicio: 1, lunes: fecha, avance: 1, completa: true,
+      ejercicios: [{ id, series, reps, sensacion, hechas: Array.from({ length: series }, () => ({ peso, reps })) }]
+    });
+    const sugerido = (sesiones, id = 'goblet', reps = 8, descarga = false) => P.pesoSugerido(estado({ sesiones }), id, descarga, reps).peso;
+    const respaldo = (nombre, sesiones = []) => ({
+      app: 'arquero-gym', version: 1, exportado: '2026-12-23T12:00:00.000Z',
+      datos: { kv: [{ k: 'ajustes', v: { fechaInicio: LUNES, diasGym: [0], perfil: { nombre, lesiones: [] } } }], semanas: [], sesiones, saltos: [] }
+    });
+    const exigir = (ok, detalle = '') => { if (!ok) throw new Error(detalle || 'no se cumple'); };
+    const igual = (a, b) => exigir(a === b, `se esperaba ${b} y salió ${a}`);
+
+    const pruebas = {
+      'Respaldo: acepta uno bien formado': () => exigir(validarRespaldo(respaldo('Ana', [sesion('2029-01-01', 'goblet', 20)]))),
+      'Respaldo: rechaza otro archivo y sesiones sin series': () => {
+        exigir(!validarRespaldo({ app: 'otra' }));
+        exigir(!validarRespaldo(respaldo('Ana', [{ id: 'x', fecha: 'x', lunes: 'x', ejercicios: [{ id: 'goblet' }] }])));
+      },
+      'Respaldo: el archivo lleva el nombre del arquero': () => igual(nombreRespaldo('Tomás Núñez', '2026-12-23'), 'arquero-gym-tomas-nunez-2026-12-23.json'),
+      'Respaldo: al importar avisa si es de otro arquero': () => {
+        exigir(textoImportar(respaldo('Beto'), 'Ana', 'Ana').startsWith('Ojo'));
+        exigir(!textoImportar(respaldo('Ana'), 'Ana', 'Ana').startsWith('Ojo'));
+      },
+      'Lesiones: nunca queda un ejercicio prohibido ni uno inexistente': () => {
+        const zonas = Object.keys(prog.lesiones);
+        const combinaciones = [...zonas.map(z => [z]), ...zonas.flatMap((a, i) => zonas.slice(i + 1).map(b => [a, b])), zonas];
+        for (const lesiones of combinaciones) for (const lugar of ['gym', 'casa', 'mochila']) for (const clave of Object.keys(prog.sesiones)) for (let s = 0; s < 8; s++) {
+          const lunes = P.sumar(LUNES, s * 7);
+          for (const paso of P.construirSesion(estado({ perfil: { lesiones }, lugar }), clave, lunes, lunes)) {
+            exigir(prog.ejercicios[paso.id], `falta ${paso.id}`);
+            exigir(!lesiones.some(l => prog.lesiones[l].quitar.includes(paso.id)), `${paso.id} con ${lesiones}`);
+          }
+        }
+      },
+      'Lesiones: con hombro, la rotación externa es suave': () => {
+        const paso = P.construirSesion(estado({ perfil: { lesiones: ['hombro'] } }), 'B', LUNES, LUNES).find(p => p.id === 'rot_externa');
+        exigir(paso && paso.series <= 2 && paso.reps === 15 && paso.rpe <= 4.5);
+      },
+      'Peso: una sesión cómoda no lo sube': () => igual(sugerido([sesion('2029-01-01', 'goblet', 24)]), 24),
+      'Peso: dos sesiones cómodas lo suben': () => exigir(sugerido([sesion('2029-01-01', 'goblet', 30), sesion('2029-01-08', 'goblet', 30)]) > 30),
+      'Peso: la rotación externa no sube sola': () => igual(sugerido([1, 8, 15].map(d => sesion(`2029-01-${String(d).padStart(2, '0')}`, 'rot_externa', 5, 12, 'facil')), 'rot_externa', 12), 5),
+      'Peso: la semana de descarga lo baja': () => exigir(sugerido([sesion('2029-01-01', 'goblet', 20)], 'goblet', 8, true) < 20),
+      'Peso: se convierte al cambiar las repeticiones': () => exigir(sugerido([sesion('2029-01-01', 'goblet', 24, 5)], 'goblet', 10) < 24),
+      'Semana: lunes, miércoles y viernes dan A, B y C': () => {
+        const salen = P.planSemana(estado(), LUNES).dias.map(d => d.sesion).filter(k => ['A', 'B', 'C'].includes(k));
+        igual([...salen].sort().join(''), 'ABC');
+      },
+      'Semana: la víspera solo permite B y el día de partido nada': () => {
+        const dias = P.planSemana(estado({ gym: [5, 6] }), LUNES).dias;
+        exigir([null, 'B'].includes(dias[5].sesion), `sábado: ${dias[5].sesion}`);
+        igual(dias[6].sesion, null);
+      },
+      'Metas: proteína, grasa y carbohidratos suman las calorías': () => {
+        for (const tipo of Object.keys(nutricion.dias)) {
+          const o = objetivos(estado({ cuerpo: { peso: 80, estatura: 178, sexo: 'h' } }), tipo);
+          exigir(Math.abs(o.prot * 4 + o.grasa * 9 + o.carb * 4 - o.kcal) <= 20, tipo);
+        }
+      },
+      'Metas: un menor no recibe calorías': () => igual(objetivos(estado({ perfil: { edad: 16 }, cuerpo: { peso: 70, estatura: 175, sexo: 'h' } }), 'gimnasio').kcal, null),
+      'Menú: queda a menos de 250 kcal de la meta': () => {
+        for (const cuerpo of [{ peso: 80, estatura: 178, sexo: 'h' }, { peso: 55, estatura: 165, sexo: 'm' }, { peso: 68, estatura: 175, sexo: 'h' }]) {
+          const est = estado({ cuerpo });
+          let vista;
+          est.pintar = () => { vista = document.createElement('div'); vista.append(...comidaVista(est)); };
+          est.pintar();
+          for (const tipo of Object.keys(nutricion.dias)) {
+            const selector = vista.querySelector('#tipo-dia');
+            selector.value = tipo;
+            selector.dispatchEvent(new Event('change'));
+            const m = vista.textContent.match(/suma unas ([\d.]+) kcal; la meta son ([\d.]+)/);
+            exigir(m, 'sin cifras');
+            const [suma, meta] = [m[1], m[2]].map(x => Number(x.replace(/\./g, '')));
+            exigir(Math.abs(suma - meta) <= 250, `${cuerpo.peso} kg, ${tipo}: ${suma} de ${meta}`);
+          }
+        }
+      },
+      'Peso corporal: con IMC 25 a 30 se exige la cintura': () => {
+        const est = estado();
+        exigir(!puedeBajar(est, { peso: 85, estatura: 178 }));
+        exigir(puedeBajar(est, { peso: 85, estatura: 178, cintura: 95 }));
+        exigir(!puedeBajar(est, { peso: 100, estatura: 178, cuidado: true }));
+      },
+      'Historial: corregir un peso cambia el récord': () => {
+        const s = sesion('2029-01-01', 'goblet', 200);
+        const nueva = corregirSesion(prog, s, [s.ejercicios[0].hechas.map(x => ({ ...x, peso: 20 }))]);
+        igual(P.pesoMax(nueva.ejercicios[0]), 20);
+        exigir(nueva.completa);
+      },
+      'Historial: quitar series la deja incompleta, y sin series se borra': () => {
+        const s = sesion('2029-01-01', 'goblet', 20);
+        const nueva = corregirSesion(prog, s, [s.ejercicios[0].hechas.slice(0, 1)]);
+        exigir(!nueva.completa && !P.cuenta(nueva));
+        igual(corregirSesion(prog, s, [[]]), null);
+      }
+    };
+
+    const lista = document.getElementById('lista');
+    let malas = 0;
+    for (const [nombre, prueba] of Object.entries(pruebas)) {
+      const li = document.createElement('li');
+      try { await prueba(); li.textContent = `✔ ${nombre}`; }
+      catch (e) { malas++; li.className = 'mal'; li.textContent = `✘ ${nombre}: ${e.message}`; console.error(nombre, e); }
+      lista.append(li);
+    }
+    const total = Object.keys(pruebas).length;
+    document.getElementById('resumen').textContent = malas ? `Fallan ${malas} de ${total} pruebas.` : `Pasan las ${total} pruebas.`;
+  </script>
+</body>
+</html>

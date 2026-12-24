@@ -88,4 +88,14 @@ async function iniciar() {
 }
 
 iniciar();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+
+// La app abre desde la copia guardada: cuando termina de bajar una versión nueva, se ofrece cambiar.
+if ('serviceWorker' in navigator) {
+  const habia = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!habia || document.getElementById('actualizar')) return;
+    document.body.prepend(h('button', { id: 'actualizar', class: 'pri', type: 'button', onclick: () => location.reload() }, 'Hay una versión nueva · Actualizar'));
+  });
+  navigator.serviceWorker.register('sw.js').then(registro =>
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') registro.update().catch(() => {}); }));
+}
