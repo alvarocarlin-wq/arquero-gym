@@ -58,9 +58,9 @@ function mostrarReloj(estado) {
 }
 
 // ------------------------------------------------------------ señales de reacción
-function senales(estado, veces) {
+function senales(estado, veces, arranque) {
   prepararAudio();
-  const opciones = ['⬅ Izquierda', 'Derecha ➡', '⬆ Arriba', '⬇ Abajo'];
+  const opciones = arranque ? ['¡Ya!'] : ['⬅ Izquierda', 'Derecha ➡', '⬆ Arriba', '⬇ Abajo'];
   const texto = h('p', { class: 'senal', 'aria-live': 'assertive' }, 'Prepárate');
   const cuenta = h('p', { class: 'nota' }, '');
   let n = 0, espera = null;
@@ -69,13 +69,13 @@ function senales(estado, veces) {
     espera = setTimeout(() => {
       n++;
       texto.textContent = opciones[Math.floor(Math.random() * opciones.length)];
-      cuenta.textContent = `${n} de ${veces}`;
+      cuenta.textContent = veces > 1 ? `${n} de ${veces}` : '';
       if (estado.ajustes.sonido) sonar();
       vibrar();
       espera = setTimeout(() => { texto.textContent = '· · ·'; siguiente(); }, 1200);
     }, 1200 + Math.random() * 2000);
   };
-  dialogo('Reacciona', [texto, cuenta], [{ texto: 'Cerrar', clase: 'pri' }], () => clearTimeout(espera));
+  dialogo(arranque ? 'Arranque' : 'Reacciona', [texto, cuenta], [{ texto: 'Cerrar', clase: 'pri' }], () => clearTimeout(espera));
   siguiente();
 }
 
@@ -347,6 +347,13 @@ function sesionVista(estado) {
   const salto = ej.incremento || 2.5;
   const textoCarga = () => `${valor.peso > 0 ? num(valor.peso) + ' kg' : 'Sin peso'} × ${num(valor.reps)}${paso.unidad === 'reps' ? '' : ' ' + paso.unidad}`;
   const rotuloCarga = ej.carga && h('output', { class: 'carga-actual' }, textoCarga());
+  const textoAproximacion = () => {
+    const liviano = parte => Math.max(salto, Math.round(valor.peso * parte / salto) * salto);
+    return valor.peso > salto * 2
+      ? `Antes de la primera serie, sin cansarte: ${num(liviano(0.5))} kg × 8 y ${num(liviano(0.75))} kg × 4. No se anotan.`
+      : 'Antes de la primera serie, haz 1 o 2 series suaves con poco peso. No se anotan.';
+  };
+  const aproximacion = paso.aproxima && ej.carga && !hechas && h('p', { class: 'indicacion' }, textoAproximacion());
   const anotar = campo => {
     if (campo === 'peso') paso.peso = valor.peso;
     else {
@@ -355,6 +362,7 @@ function sesionVista(estado) {
       if (crono) { crono.textContent = textoCrono(); crono.disabled = !valor.reps; }
     }
     if (rotuloCarga) rotuloCarga.textContent = textoCarga();
+    if (aproximacion) aproximacion.textContent = textoAproximacion();
     guardar();
   };
 
@@ -394,6 +402,8 @@ function sesionVista(estado) {
     paso.hechas = [];
     delete paso.peso;
     delete paso.elegido;
+    delete paso.lento;
+    delete paso.aterrizaje;
     guardar();
     estado.pintar();
   };
@@ -414,16 +424,22 @@ function sesionVista(estado) {
       meta,
       dato('Descanso', paso.descanso ? `${paso.descanso} s` : '—'),
       dato('Esfuerzo', `${num(paso.rpe)}/10`)),
-    h('p', { class: 'nota esfuerzo' }, paso.unidad === 'reps' && paso.rpe >= 5
+    h('p', { class: 'nota esfuerzo' }, ej.notaEsfuerzo || (paso.unidad === 'reps' && paso.rpe >= 5
       ? `Esfuerzo ${num(paso.rpe)} de 10: termina cada serie pudiendo hacer unas ${Math.round(10 - paso.rpe)} repeticiones más.`
-      : `Esfuerzo de 1 a 10: 1 es muy suave y 10 es el máximo.`),
+      : `Esfuerzo de 1 a 10: 1 es muy suave y 10 es el máximo.`)),
+    paso.lento && h('p', { class: 'indicacion' }, 'Sin peso: baja en 3 segundos en cada repetición.'),
+    paso.aterrizaje && h('p', { class: 'indicacion' }, paso.aterrizaje === 'encadena'
+      ? 'Al caer, vuelve a saltar sin pausa. En el último, quédate quieto.'
+      : 'Al aterrizar, quédate quieto 2 segundos antes de seguir.'),
     h('div', { class: 'tarjeta' },
       ej.carga && h('p', { class: 'ultima' }, sug
         ? `Última vez: ${num(sug.ultimo)} kg (${P.corta(sug.fecha)}). Sugerido: ${num(sug.peso)} kg, ${sug.motivo}.`
         : 'Primera vez: elige un peso cómodo y anótalo.'),
       h('div', { class: 'contadores' }, ej.carga && contador('Peso (kg)', 'peso', salto), contador(unidad, 'reps', 1)),
+      aproximacion,
       crono,
-      ej.reaccion && h('button', { class: 'sec', type: 'button', onclick: () => senales(estado, valor.reps) }, '⚡ Iniciar señales'),
+      ej.reaccion && h('button', { class: 'sec', type: 'button', onclick: () => senales(estado, valor.reps, ej.reaccion === 'arranque') },
+        ej.reaccion === 'arranque' ? '⚡ Dar la salida' : '⚡ Iniciar señales'),
       completo && h('button', { class: 'sec', type: 'button', onclick: serieLista }, `✔ ${hechas} ${hechas === 1 ? 'serie hecha' : 'series hechas'} · añadir otra`),
       hechas > 0 && h('button', { class: 'enlace', type: 'button', onclick: () => { paso.hechas.pop(); guardar(); quitarReloj(estado); estado.pintar(); } }, 'Deshacer última serie'),
       completo && paso.sensacion && h('button', { class: 'enlace', type: 'button', onclick: () => { paso.sensacion = null; guardar(); estado.pintar(); } },

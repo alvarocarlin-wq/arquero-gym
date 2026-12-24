@@ -10,9 +10,12 @@ export function programaVista(estado) {
   const inicio = P.lunesDe(estado.ajustes.fechaInicio);
   const mover = d => () => { cicloVisto = Math.max(1, cicloVisto + d); estado.pintar(); };
 
+  // Las semanas que vienen se muestran como si las anteriores se hubieran cumplido.
+  const supuestas = [];
   const semanas = estado.prog.semanas.map((s, i) => {
     const lunes = P.sumar(inicio, ((cicloVisto - 1) * 8 + i) * 7);
-    const plan = P.planSemana(estado, lunes);
+    const plan = P.planSemana(estado, lunes, supuestas);
+    if (lunes >= actual.lunes) for (const d of plan.dias) if (['A', 'B', 'C'].includes(d.sesion)) supuestas.push({ lunes, sesion: d.sesion });
     const hechas = new Set(estado.sesiones.filter(x => x.lunes === lunes && ['A', 'B', 'C'].includes(x.sesion) && P.cuenta(x)).map(x => x.sesion)).size;
     return h('details', { class: 'tarjeta', open: lunes === actual.lunes },
       h('summary', {},
@@ -21,7 +24,7 @@ export function programaVista(estado) {
       h('p', {}, `${s.objetivo}${plan.cfg.pretemporada ? ' · Pretemporada' : ''}${plan.cfg.porDefecto ? ' · Sin programar' : ''}`),
       h('ul', { class: 'dias' }, plan.dias.map(d => fila(estado, d, lunes))),
       plan.pendientes.length > 0 && lunes >= actual.lunes && h('p', { class: 'nota' },
-        `Sin día disponible: sesión ${plan.pendientes.join(', ')}. Añade un día de gimnasio lejos del partido.`),
+        `Quedan fuera esta semana: ${plan.pendientes.join(' y ')}. Tendrán prioridad la próxima. Para hacer las tres, añade un día de gimnasio lejos del partido.`),
       h('button', { class: 'sec', type: 'button', onclick: () => editar(estado, lunes) }, 'Programar semana'));
   });
 

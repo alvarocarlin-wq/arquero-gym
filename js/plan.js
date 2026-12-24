@@ -49,10 +49,11 @@ export function avanceDe(pasos) {
   return total ? propios.reduce((n, p) => n + Math.min(p.hechas.length, p.series), 0) / total : 1;
 }
 
-// Estimación: 40 s por serie y por lado, más los descansos y 45 s para cambiar de ejercicio.
+// Estimación: 40 s por serie y por lado, más los descansos y 45 s para cambiar de ejercicio
+// (20 s en el calentamiento, que no usa implementos) y 2 min para las series de aproximación.
 export const minutos = pasos => Math.round(pasos.reduce((t, p) => {
   const trabajo = p.unidad === 'min' ? p.reps * 60 : 40 * (p.porLado ? 2 : 1);
-  return t + p.series * (trabajo + p.descanso) + 45;
+  return t + p.series * (trabajo + p.descanso) + (p.tipo === 'calentamiento' ? 20 : 45) + (p.aproxima ? 120 : 0);
 }, 0) / 60);
 
 // Si la sesión no cabe en el tiempo, recorta de menor a mayor impacto hasta que quepa.
@@ -61,7 +62,7 @@ export function recortar(pasos, limite) {
   const recortes = [
     p => p.tipo === 'accesorio' && { descanso: Math.min(p.descanso, 45) },
     p => p.tipo === 'principal' && { descanso: Math.min(p.descanso, 75) },
-    p => p.tipo === 'accesorio' && { series: Math.min(p.series, 2) },
+    p => p.tipo === 'accesorio' && !p.protegido && { series: Math.min(p.series, 2) },
     p => p.opcional && null,
     p => p.tipo === 'principal' && { series: Math.min(p.series, 3) },
     p => (p.tipo === 'potencia' || p.tipo === 'salto') && { series: Math.min(p.series, 3), descanso: Math.min(p.descanso, 60) },
@@ -87,7 +88,8 @@ export function adaptar(paso, ej) {
 }
 
 // Devuelve, para los 7 días, qué sesión de gimnasio corresponde.
-export function planSemana(estado, lunes) {
+// «supuestas» son sesiones de semanas futuras que se dan por hechas al mostrar el programa.
+export function planSemana(estado, lunes, supuestas = []) {
   const cfg = config(estado, lunes);
   const dias = DIAS.map((nombre, i) => {
     const f = sumar(lunes, i);
@@ -102,6 +104,10 @@ export function planSemana(estado, lunes) {
   const libres = dias.filter(d => d.gym && !d.hechas.length && !(actual && d.fecha < hoy()) && !d.partido);
   const faltan = ['A', 'B', 'C'].filter(k => !realizadas.has(k));
 
+  // Semanas desde la última vez de cada sesión (máximo 4): con pocos días, gana la más atrasada.
+  const atraso = k => Math.min(4, ...[...estado.sesiones, ...supuestas].filter(s => s.sesion === k && cuenta(s) && s.lunes < lunes)
+    .map(s => Math.round((fecha(lunes) - fecha(s.lunes)) / 6048e5)));
+
   // Prueba todas las combinaciones y se queda con la mejor.
   let mejor = { puntos: -1, plan: [] };
   (function probar(i, plan, usadas, puntos) {
@@ -110,7 +116,7 @@ export function planSemana(estado, lunes) {
     for (const k of [...permitidas(d), null]) {
       if (k && k !== 'M' && (!faltan.includes(k) || usadas.has(k))) continue;
       let p = 0;
-      if (k && k !== 'M') p = 100 + (k === 'A' ? Math.min(d.hasta, 7) * 3 - i : k === 'C' ? -Math.abs(i - 2) : -Math.abs(i - 1));
+      if (k && k !== 'M') p = 100 + atraso(k) * 20 + (k === 'A' ? Math.min(d.hasta, 7) * 3 - i : k === 'C' ? -Math.abs(i - 2) : -Math.abs(i - 1));
       else if (k === 'M') p = 1;
       if (k && k !== 'M') usadas.add(k);
       plan[i] = k;
@@ -139,7 +145,8 @@ const zonas = (estado, dolor = []) => [...new Set([...estado.ajustes.perfil.lesi
 
 export function construirSesion(estado, clave, lunes, f, lugar = estado.ajustes.lugar, dolor = []) {
   const prog = estado.prog, perfil = estado.ajustes.perfil;
-  const semana = prog.semanas[infoSemana(estado, lunes).n - 1];
+  const info = infoSemana(estado, lunes);
+  const semana = prog.semanas[info.n - 1];
   const pre = config(estado, lunes).pretemporada;
   const nivel = prog.niveles[perfil.nivel] || prog.niveles.principiante;
   const edad = perfilEdad(prog, perfil.edad || 18);
@@ -152,11 +159,14 @@ export function construirSesion(estado, clave, lunes, f, lugar = estado.ajustes.
   const items = [
     ...(clave === 'M' || sesion.extra ? [] : prog.calentamiento.map(e => ({ ...e, bloque: 'Calentamiento', tipo: 'calentamiento' }))),
     ...sesion.bloques.flatMap(b => b.ejercicios.map(e => ({ ...e, bloque: b.nombre })))
-  ];
+  ].filter(it => pre || !it.soloPretemporada);
+  // En los ciclos pares cambian algunos ejercicios por variantes, solo en el gimnasio.
+  const variantes = info.ciclo % 2 === 0 && !enCasa(lugar) ? prog.ciclo2 || {} : {};
 
   const pasos = [];
   for (const it of items) {
-    let id = (edad.reemplazar || {})[it.id] || it.id;
+    const propio = variantes[it.id] || it.id;
+    let id = (edad.reemplazar || {})[propio] || propio;
     let porLesion = false;
     const sustituir = () => { for (const l of lesiones) if (l.reemplazar[id]) { id = l.reemplazar[id]; porLesion = true; } };
     sustituir();
@@ -174,7 +184,8 @@ export function construirSesion(estado, clave, lunes, f, lugar = estado.ajustes.
     const tipo = enCasa(lugar) && it.tipo === 'potencia' && prog.ejercicios[id].impacto ? 'salto' : it.tipo;
     const fijo = it.tipo === 'calentamiento' || it.tipo === 'movilidad';
     if (!fijo) {
-      if (it.tipo === 'principal') { series = semana.series; reps = semana.reps + (it.reps - 8); }
+      if (it.progresion) [series, reps] = prog.progresiones[it.progresion][info.n - 1];
+      else if (it.tipo === 'principal') { series = semana.series; reps = semana.reps + (it.reps - 8); }
       else if (it.tipo === 'salto') {
         series = semana.descarga ? 2 : it.series;
         reps = Math.max(2, Math.round(it.reps * semana.saltos * edad.factorSaltos * (pre ? prog.pretemporada.factorSaltos : 1)));
@@ -184,9 +195,15 @@ export function construirSesion(estado, clave, lunes, f, lugar = estado.ajustes.
       rpe = Math.max(3, medio(Math.min(rpe, nivel.rpeMax, edad.rpeMax)));
       if (vispera) { series = Math.min(series, 2); rpe = Math.max(3, rpe - 1); }
     }
+    const ej = prog.ejercicios[id];
+    // Un reemplazo sin peso se hace con más repeticiones y bajando lento.
+    const lento = !fijo && id !== it.id && !!ej.altas && !ej.unidad;
+    if (lento) { series = Math.min(series, 3); reps = semana.repsSinPeso || reps; }
     const paso = {
       id, bloque: it.bloque, tipo, series, reps, rpe, unidad: it.unidad || 'reps',
-      porLado: !!it.porLado, descanso: it.descanso, opcional: !!it.opcional, hechas: [], sensacion: null
+      porLado: !!it.porLado, descanso: it.descanso, opcional: !!it.opcional, hechas: [], sensacion: null,
+      ...(it.progresion && { protegido: true }), ...(lento && { lento: true }),
+      ...(tipo === 'salto' && { aterrizaje: semana.encadena && ej.encadena && !edad.aterrizajeQuieto ? 'encadena' : 'quieto' })
     };
     // Un sustituto por lesión nunca hereda la dosis completa; algunas lesiones fijan la suya.
     if (porLesion && !fijo) { paso.series = Math.min(paso.series, 3); paso.rpe = Math.min(paso.rpe, 6); }
@@ -196,6 +213,9 @@ export function construirSesion(estado, clave, lunes, f, lugar = estado.ajustes.
     }
     pasos.push(id === it.id ? paso : adaptar(paso, prog.ejercicios[id]));
   }
+  // El primer ejercicio de fuerza con peso lleva series de aproximación.
+  const primero = pasos.find(p => p.tipo === 'principal' && prog.ejercicios[p.id].carga);
+  if (primero) primero.aproxima = true;
   // En pretemporada se permiten 15 minutos más.
   const limite = sesion.extra ? 0 : estado.ajustes.minutos ?? 60;
   return recortar(pasos, limite && limite + (pre ? 15 : 0));

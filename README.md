@@ -11,8 +11,8 @@ python -m http.server 8765 --bind 127.0.0.1
 
 Luego abre http://localhost:8765. No sirve abrir `index.html` con doble clic.
 
-En http://localhost:8765/pruebas.html se revisan el respaldo, las lesiones, el peso sugerido, la semana, las metas y el
-historial con datos inventados. Ábrela después de cambiar el programa o el código.
+En http://localhost:8765/pruebas.html se revisan el respaldo, las lesiones, el peso sugerido, la semana, las reglas de
+entrenamiento, las metas y el historial con datos inventados. Ábrela después de cambiar el programa o el código.
 
 ## Editar el programa
 
@@ -26,6 +26,8 @@ Los textos van entre comillas y los elementos se separan con comas. Los decimale
 | Calentamiento | `calentamiento` |
 | Nombre, claves, error común, alternativa | `ejercicios` |
 | Intensidad de pretemporada | `pretemporada` |
+| Series y repeticiones semana a semana de nórdico, Copenhague y arranques | `progresiones` |
+| Ejercicios que cambian en los ciclos pares | `ciclo2` |
 | Ajustes por edad, nivel o lesión | `edades`, `niveles`, `lesiones` |
 
 ### Un ejercicio dentro de una sesión
@@ -40,6 +42,8 @@ Los textos van entre comillas y los elementos se separan con comas. Los decimale
   - `accesorio` y `potencia`: conservan sus repeticiones.
   - `salto`: las repeticiones se ajustan con `saltos` de la semana.
   - `movilidad`: no cambia.
+- `progresion`: usa la tabla de ese nombre en `progresiones`; el recorte por tiempo no le quita series.
+  `soloPretemporada`: `true` para que salga solo en esas semanas.
 - `porLado`: `true` si se hace por cada lado. `unidad`: `"s"`, `"m"` o `"min"` si no son repeticiones.
 - `rpe` es el valor base (semana 2); las otras semanas suben o bajan a partir de él.
 
@@ -81,6 +85,10 @@ Si la app muestra "No se pudo abrir la app", casi siempre es una coma o comilla 
 
 - Se programa semana a semana en **Programa → Programar semana**: gimnasio, cancha, partido y pretemporada.
 - Víspera de partido: solo sesión B, con 2 series. Dos días antes: B o C sin curl nórdico. Día después: B o movilidad.
+- Con dos días de gimnasio se alternan las sesiones: tiene prioridad la que lleva más tiempo sin hacerse.
+- En los ciclos pares cambian seis ejercicios de A y B (solo en el gimnasio).
+- Los ejercicios que reemplazan sin peso (marcados `"altas": true`) van con `repsSinPeso` de la semana, bajando en 3 segundos.
+- El primer ejercicio de fuerza con peso muestra series de aproximación. Los saltos indican cómo caer.
 - El peso sugerido sube solo tras 2 sesiones completas marcadas "Fácil" o "Bien" (3 si el salto es grande) y se convierte al cambiar las repeticiones.
 - Semanas 4 y 8: descarga y test de salto. Al terminar la 8 empieza un nuevo ciclo con tu historial.
 - Para que otra persona use una réplica, basta con que la instale en su teléfono y complete Ajustes.
@@ -94,7 +102,7 @@ Si la app muestra "No se pudo abrir la app", casi siempre es una coma o comilla 
 
 - **Calentamiento de partido** y **recuperación** son las sesiones `P` y `R` de `data/programa.json` (`"extra": true`: sin límite de tiempo y fuera de la cuenta semanal).
 - **Con mochila** usa los reemplazos de `mochila` y, para el resto, los de `casa`.
-- La sesión C comienza con **reacción a señales** (flechas al azar con sonido).
+- La sesión C comienza con **arranques a la señal** (en casa, **reacción a señales**: flechas al azar con sonido).
 - En cada ejercicio se puede guardar **un video propio** (hasta 60 MB). Queda solo en ese teléfono y **no se incluye en el respaldo**.
 
 ## Duración y sesiones parciales

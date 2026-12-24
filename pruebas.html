@@ -57,7 +57,7 @@
       'Lesiones: nunca queda un ejercicio prohibido ni uno inexistente': () => {
         const zonas = Object.keys(prog.lesiones);
         const combinaciones = [...zonas.map(z => [z]), ...zonas.flatMap((a, i) => zonas.slice(i + 1).map(b => [a, b])), zonas];
-        for (const lesiones of combinaciones) for (const lugar of ['gym', 'casa', 'mochila']) for (const clave of Object.keys(prog.sesiones)) for (let s = 0; s < 8; s++) {
+        for (const lesiones of combinaciones) for (const lugar of ['gym', 'casa', 'mochila']) for (const clave of Object.keys(prog.sesiones)) for (let s = 0; s < 16; s++) {
           const lunes = P.sumar(LUNES, s * 7);
           for (const paso of P.construirSesion(estado({ perfil: { lesiones }, lugar }), clave, lunes, lunes)) {
             exigir(prog.ejercicios[paso.id], `falta ${paso.id}`);
@@ -68,6 +68,72 @@
       'Lesiones: con hombro, la rotación externa es suave': () => {
         const paso = P.construirSesion(estado({ perfil: { lesiones: ['hombro'] } }), 'B', LUNES, LUNES).find(p => p.id === 'rot_externa');
         exigir(paso && paso.series <= 2 && paso.reps === 15 && paso.rpe <= 4.5);
+      },
+      'Tiempo: en temporada normal las sesiones A, B y C caben en 60 minutos': () => {
+        for (let s = 0; s < 16; s++) for (const clave of ['A', 'B', 'C']) {
+          const lunes = P.sumar(LUNES, s * 7);
+          const min = P.minutos(P.construirSesion(estado(), clave, lunes, lunes));
+          exigir(min <= 60, `${clave}, semana ${s + 1}: ${min} min`);
+        }
+      },
+      'Progresión: nórdico y Copenhague suben y el recorte no les quita series': () => {
+        for (let s = 0; s < 8; s++) {
+          const lunes = P.sumar(LUNES, s * 7);
+          for (const [clave, id] of [['A', 'nordico'], ['C', 'copenhague']]) {
+            const paso = P.construirSesion(estado(), clave, lunes, lunes).find(p => p.id === id);
+            const [series, reps] = prog.progresiones[id][s];
+            exigir(paso && paso.series === series && paso.reps === reps, `${id}, semana ${s + 1}`);
+          }
+        }
+      },
+      'Pretemporada: aductores e isquiotibiales van dos veces por semana': () => {
+        const est = estado();
+        est.semanas[LUNES] = { lunes: LUNES, cancha: [], partido: null, gym: [0, 2, 4], pretemporada: true };
+        for (const clave of ['A', 'C']) {
+          const ids = P.construirSesion(est, clave, LUNES, LUNES).map(p => p.id);
+          exigir(ids.includes('nordico') && ids.includes('copenhague'), clave);
+        }
+      },
+      'Ciclo 2: usa variantes en el gimnasio y no en casa': () => {
+        const lunes = P.sumar(LUNES, 56);
+        const ids = (l, lugar) => P.construirSesion(estado({ lugar }), 'A', l, l).map(p => p.id);
+        exigir(ids(LUNES, 'gym').includes('bulgara') && !ids(LUNES, 'gym').includes('zancada_atras'), 'ciclo 1');
+        exigir(ids(lunes, 'gym').includes('zancada_atras') && !ids(lunes, 'gym').includes('bulgara'), 'ciclo 2');
+        exigir(ids(lunes, 'casa').includes('zancada_casa'), 'en casa');
+      },
+      'Ciclo 2: las variantes respetan la edad': () => {
+        const lunes = P.sumar(LUNES, 56);
+        exigir(!P.construirSesion(estado({ perfil: { edad: 14 } }), 'A', lunes, lunes).some(p => p.id === 'rdl_barra'));
+      },
+      'Sin peso: en casa son 12 a 20 repeticiones y máximo 3 series': () => {
+        for (let s = 0; s < 8; s++) {
+          const lunes = P.sumar(LUNES, s * 7);
+          const paso = P.construirSesion(estado({ lugar: 'casa' }), 'A', lunes, lunes).find(p => p.id === 'sentadilla_libre');
+          exigir(paso.lento && paso.reps >= 12 && paso.reps <= 20 && paso.series <= 3, `semana ${s + 1}: ${paso.series}×${paso.reps}`);
+        }
+      },
+      'Saltos: desde la semana 5 se encadenan, salvo en menores de 15': () => {
+        const caida = (s, edad) => {
+          const lunes = P.sumar(LUNES, s * 7);
+          return P.construirSesion(estado({ perfil: { edad } }), 'C', lunes, lunes).find(p => p.id === 'salto_lateral').aterrizaje;
+        };
+        igual(caida(0, 25), 'quieto');
+        igual(caida(4, 25), 'encadena');
+        igual(caida(4, 14), 'quieto');
+      },
+      'Aproximación: solo en el primer ejercicio de fuerza con peso': () => {
+        const marcados = P.construirSesion(estado(), 'A', LUNES, LUNES).filter(p => p.aproxima).map(p => p.id);
+        igual(marcados.join(), 'goblet');
+      },
+      'Semana: con 2 días de gimnasio se alternan A y C': () => {
+        const est = estado({ gym: [0, 3] });
+        const salen = [0, 1, 2, 3].map(n => {
+          const lunes = P.sumar(LUNES, n * 7);
+          const claves = P.planSemana(est, lunes).dias.map(d => d.sesion).filter(k => ['A', 'B', 'C'].includes(k));
+          for (const k of claves) est.sesiones.push({ lunes, fecha: lunes, sesion: k, avance: 1, ejercicios: [] });
+          return claves.join('');
+        });
+        igual(salen.join(' '), 'BA BC BA BC');
       },
       'Peso: una sesión cómoda no lo sube': () => igual(sugerido([sesion('2029-01-01', 'goblet', 24)]), 24),
       'Peso: dos sesiones cómodas lo suben': () => exigir(sugerido([sesion('2029-01-01', 'goblet', 30), sesion('2029-01-08', 'goblet', 30)]) > 30),

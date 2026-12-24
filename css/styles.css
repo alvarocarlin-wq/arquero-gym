@@ -245,6 +245,7 @@ button:not(.pri):not(.enlace):not(.marca), input[type=text], input[type=email], 
 .logros li.ok { color: var(--tinta); }
 .baja { opacity: 1; color: var(--tenue); }
 .esfuerzo { font-size: .9rem; margin-top: 0; }
+.indicacion { font-weight: 600; border-left: 4px solid var(--marca); padding-left: .65rem; }
 .plato { border-top: 1px solid var(--borde); padding: .6rem 0; }
 .plato-texto { font-weight: 700; }
 textarea { width: 100%; padding: .6rem .75rem; font: inherit; color: inherit; background: var(--tarjeta2); border: 2px solid var(--contorno); border-radius: .9rem; resize: vertical; }
