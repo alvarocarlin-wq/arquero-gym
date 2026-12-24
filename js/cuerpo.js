@@ -1,7 +1,7 @@
 // Peso, evaluación y seguimiento. Orientativo: no reemplaza a un médico ni a un nutricionista.
 import * as db from './db.js';
 import * as P from './plan.js';
-import { h, num, aviso, confirmar } from './ui.js';
+import { h, num, aviso, confirmar, plegable } from './ui.js';
 import { grafico } from './vistas/progreso.js';
 
 export const IMC_PISO = 20;            // bajo esto no se ofrece déficit a un deportista
@@ -64,6 +64,11 @@ function seguimiento(p, bajandoAhora, conMeta, guardar) {
 }
 
 export function seccionCuerpo(estado, p, guardar) {
+  const marco = (...contenido) => {
+    const caja = plegable('ajustes-cuerpo', h('h2', {}, 'Peso y alimentación'), contenido);
+    caja.id = 'cuerpo';
+    return caja;
+  };
   const edad = estado.ajustes.perfil.edad;
   const entrada = (id, min, max, paso, valor) => h('input', { type: 'number', id, min, max, step: paso, inputmode: 'decimal', value: valor ?? '' });
   // El peso parte vacío: solo se crea un pesaje si se escribe uno.
@@ -121,11 +126,11 @@ export function seccionCuerpo(estado, p, guardar) {
     h('input', { type: 'checkbox', checked: p.cuidado, onchange: ev => guardar({ ...p, cuidado: ev.target.checked, ...(ev.target.checked && { ayuno: 'no' }) }) }),
     h('span', {}, 'He tenido problemas con la alimentación'));
   const enlace = h('a', { class: 'boton sec', href: '#comida' }, 'Alimentos, alergias y ayuno ›');
-  if (adulto && p.cuidado) return h('section', { class: 'tarjeta', id: 'cuerpo' }, h('h2', {}, 'Peso y alimentación'), cuidado,
+  if (adulto && p.cuidado) return marco(cuidado,
     h('p', {}, 'La app no muestra peso, IMC, calorías ni gramos, y no propone bajar de peso. Conversa este tema con un profesional.'),
     enlace);
 
-  return h('section', { class: 'tarjeta', id: 'cuerpo' }, h('h2', {}, 'Peso y alimentación'),
+  return marco(
     cuidado,
     formulario,
     resultado,

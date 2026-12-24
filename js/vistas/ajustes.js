@@ -3,7 +3,7 @@ import { seccionCuerpo } from '../cuerpo.js';
 import { perfilDe, anotarPerfil } from './comida.js';
 import * as db from '../db.js';
 import * as P from '../plan.js';
-import { h, aviso, confirmar, sonar, vibrar, prepararAudio } from '../ui.js';
+import { h, aviso, confirmar, sonar, vibrar, prepararAudio, plegable } from '../ui.js';
 
 // Nombre visible del arquero activo.
 function nombreArquero(estado) {
@@ -69,17 +69,17 @@ export function ajustesVista(estado) {
   ponerTema();
 
   const respaldo = h('p', {});
+  const atrasado = () => a.ultimoRespaldo ? P.fecha(P.hoy()) - P.fecha(a.ultimoRespaldo) > 30 * 864e5 : estado.sesiones.length >= 3;
   const ponerRespaldo = () => {
     respaldo.textContent = ultimoRespaldo(a);
-    const atrasado = a.ultimoRespaldo ? P.fecha(P.hoy()) - P.fecha(a.ultimoRespaldo) > 30 * 864e5 : estado.sesiones.length >= 3;
-    respaldo.className = atrasado ? 'nota atencion' : 'nota';
+    respaldo.className = atrasado() ? 'nota atencion' : 'nota';
   };
   ponerRespaldo();
 
   return [
     h('header', { class: 'cabecera' }, h('h1', {}, 'Ajustes')),
     seccionArqueros(estado),
-    h('section', { class: 'tarjeta' }, h('h2', {}, 'Perfil del arquero'),
+    seccion('perfil', 'Perfil del arquero', [
       campo('nombre', 'Nombre (opcional)', h('input', { id: 'nombre', type: 'text', value: p.nombre, maxlength: 40, onchange: e => cambiar(() => {
         p.nombre = e.target.value.trim();
         const r = db.arqueros();
@@ -102,9 +102,9 @@ export function ajustesVista(estado) {
       h('fieldset', {}, h('legend', {}, 'Lesiones o molestias'),
         casillas(Object.entries(estado.prog.lesiones).map(([k, l]) => [k, l.nombre]), v => p.lesiones.includes(v),
           (v, si) => { p.lesiones = alternar(p.lesiones, v, si); }, () => { avisoLesion.hidden = !p.lesiones.length; })),
-      avisoLesion),
+      avisoLesion], true),
     cuerpo,
-    h('section', { class: 'tarjeta' }, h('h2', {}, 'Programa'),
+    seccion('programa', 'Programa', [
       campo('inicio', 'Fecha de inicio', h('input', { id: 'inicio', type: 'date', value: a.fechaInicio, onchange: e => e.target.value && cambiar(() => { a.fechaInicio = e.target.value; }) })),
       h('fieldset', {}, h('legend', {}, 'Días de entrenamiento en gimnasio'),
         casillas(P.DIAS.map((n, i) => [i, n]), v => a.diasGym.includes(v), (v, si) => { a.diasGym = alternar(a.diasGym, v, si); })),
@@ -112,19 +112,22 @@ export function ajustesVista(estado) {
         casillas(P.DIAS.map((n, i) => [i, n]), v => !!a.diasCancha?.includes(v), (v, si) => { a.diasCancha = alternar(a.diasCancha || [], v, si); })),
       campo('partido', 'Día de partido habitual', partido),
       campo('minutos', 'Tiempo máximo por sesión', duracion),
-      h('p', { class: 'nota' }, 'Cada semana se puede ajustar desde Programa.')),
-    h('section', { class: 'tarjeta' }, h('h2', {}, 'Sonido y apariencia'),
+      h('p', { class: 'nota' }, 'Cada semana se puede ajustar desde Programa.')]),
+    seccion('sonido', 'Sonido y apariencia', [
       h('label', { class: 'opcion ancha' }, h('input', { type: 'checkbox', checked: a.sonido, onchange: e => cambiar(() => { a.sonido = e.target.checked; }) }), h('span', {}, 'Sonido al terminar el descanso')),
       h('button', { class: 'sec', type: 'button', onclick: () => { prepararAudio(); sonar(); vibrar(); } }, 'Probar aviso'),
-      h('div', { class: 'fila' }, temas)),
-    h('section', { class: 'tarjeta' }, h('h2', {}, 'Respaldo'),
+      h('div', { class: 'fila' }, temas)]),
+    // Si el respaldo está atrasado, la sección aparece abierta.
+    seccion('respaldo', 'Respaldo', [
       h('p', {}, 'Tus datos viven solo en este teléfono. Exporta un respaldo cada cierto tiempo.'),
       respaldo,
       h('button', { class: 'pri', type: 'button', onclick: async () => { await exportar(estado); ponerRespaldo(); } }, 'Exportar respaldo'),
       h('label', { class: 'boton sec' }, 'Importar respaldo',
-        h('input', { type: 'file', accept: '.json,application/json', class: 'oculto', id: 'importar', onchange: e => importar(estado, e.target) })))
+        h('input', { type: 'file', accept: '.json,application/json', class: 'oculto', id: 'importar', onchange: e => importar(estado, e.target) }))], atrasado())
   ];
 }
+
+const seccion = (clave, titulo, contenido, abierto = false) => plegable('ajustes-' + clave, h('h2', {}, titulo), contenido, { abierto });
 
 function seccionArqueros(estado) {
   const r = db.arqueros();
@@ -133,7 +136,7 @@ function seccionArqueros(estado) {
   const selector = h('select', { id: 'arquero', 'aria-label': 'Arquero activo', onchange: e => usar(e.target.value) },
     r.lista.map((x, i) => h('option', { value: x.id }, rotulo(x, i))));
   selector.value = r.actual;
-  return h('section', { class: 'tarjeta' }, h('h2', {}, 'Arqueros en este teléfono'), selector,
+  return seccion('arqueros', 'Arqueros en este teléfono', [selector,
     h('p', { class: 'nota' }, 'Cada arquero tiene su propio perfil, calendario e historial.'),
     h('button', { class: 'sec', type: 'button', onclick: () => {
       const id = String(Date.now());
@@ -148,7 +151,7 @@ function seccionArqueros(estado) {
       db.borrarBase(id);
       await borrarVideos(id);
       usar(r.lista[0].id);
-    } }, 'Eliminar este arquero'));
+    } }, 'Eliminar este arquero')]);
 }
 
 export async function crearRespaldo() {
@@ -192,7 +195,7 @@ export function validarRespaldo(r) {
   const d = r.datos;
   const lista = (v, ok) => Array.isArray(v) && v.every(x => x && typeof x === 'object' && ok(x));
   const texto = v => typeof v === 'string';
-  return lista(d.kv, x => x.k === 'ajustes' ? texto(x.v?.fechaInicio) && Array.isArray(x.v.diasGym) && Array.isArray(x.v.perfil?.lesiones) : /^comida-\d{4}-\d{2}-\d{2}$/.test(x.k) ? typeof x.v?.agua === 'number' && Array.isArray(x.v.hechos) : /^diario-\d{4}-\d{2}-\d{2}$/.test(x.k) ? typeof x.v?.texto === 'string' : /^cancha-\d+$/.test(x.k) ? texto(x.v?.fecha) && typeof x.v.minutos === 'number' && typeof x.v.esfuerzo === 'number' && Array.isArray(x.v.dolor) : x.k === 'perfil-comida' ? ['alergias', 'fuera', 'propios', 'pesos'].every(c => Array.isArray(x.v?.[c])) : x.k === 'activa' && (x.v === null || Array.isArray(x.v.pasos)))
+  return lista(d.kv, x => x.k === 'ajustes' ? texto(x.v?.fechaInicio) && Array.isArray(x.v.diasGym) && Array.isArray(x.v.perfil?.lesiones) : /^comida-\d{4}-\d{2}-\d{2}$/.test(x.k) ? typeof x.v?.agua === 'number' && Array.isArray(x.v.hechos) : /^diario-\d{4}-\d{2}-\d{2}$/.test(x.k) ? typeof x.v?.texto === 'string' : /^cancha-\d+$/.test(x.k) ? texto(x.v?.fecha) && typeof x.v.minutos === 'number' && typeof x.v.esfuerzo === 'number' && Array.isArray(x.v.dolor) : x.k === 'compras' ? texto(x.v?.lunes) && Array.isArray(x.v.marcados) : x.k === 'perfil-comida' ? ['alergias', 'fuera', 'propios', 'pesos'].every(c => Array.isArray(x.v?.[c])) : x.k === 'activa' && (x.v === null || Array.isArray(x.v.pasos)))
     && lista(d.semanas, x => texto(x.lunes) && Array.isArray(x.gym) && Array.isArray(x.cancha))
     && lista(d.sesiones, x => texto(x.id) && texto(x.fecha) && texto(x.lunes) && lista(x.ejercicios, e => Array.isArray(e.hechas)))
     && lista(d.saltos, x => typeof x.id === 'number' && texto(x.fecha) && typeof (x.valor ?? x.cm) === 'number');

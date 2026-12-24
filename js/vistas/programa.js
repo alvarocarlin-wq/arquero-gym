@@ -64,14 +64,21 @@ function ver(estado, clave, lunes, d) {
 
 function editar(estado, lunes) {
   const cfg = P.config(estado, lunes);
-  const marcar = (nombre, valor, activo, texto, tipo = 'checkbox') => h('label', { class: 'opcion' },
-    h('input', { type: tipo, name: nombre, value: String(valor), checked: activo }), h('span', {}, texto));
+  const celda = (nombre, valor, activo, etiqueta, tipo = 'checkbox') => h('td', {}, h('label', { class: 'celda' },
+    h('input', { type: tipo, name: nombre, value: String(valor), checked: activo, 'aria-label': etiqueta })));
+  // Una fila por día: gimnasio, cancha y partido se marcan en la misma línea.
   const form = h('form', {},
-    h('fieldset', {}, h('legend', {}, 'Días de gimnasio'), P.DIAS.map((n, i) => marcar('gym', i, cfg.gym.includes(i), n))),
-    h('fieldset', {}, h('legend', {}, 'Días de cancha'), P.DIAS.map((n, i) => marcar('cancha', i, cfg.cancha.includes(i), n))),
-    h('fieldset', {}, h('legend', {}, 'Día de partido'),
-      P.DIAS.map((n, i) => marcar('partido', i, cfg.partido === i, n, 'radio')), marcar('partido', '', cfg.partido === null, 'Sin partido', 'radio')),
-    marcar('pre', 1, cfg.pretemporada, 'Pretemporada (más intensidad)'));
+    h('table', { class: 'rejilla-semana' },
+      h('thead', {}, h('tr', {}, h('td'), ['Gym', 'Cancha', 'Partido'].map(t => h('th', { scope: 'col' }, t)))),
+      h('tbody', {},
+        P.DIAS.map((n, i) => h('tr', {}, h('th', { scope: 'row' }, n),
+          celda('gym', i, cfg.gym.includes(i), `Gimnasio, ${n}`),
+          celda('cancha', i, cfg.cancha.includes(i), `Cancha, ${n}`),
+          celda('partido', i, cfg.partido === i, `Partido, ${n}`, 'radio'))),
+        h('tr', {}, h('th', { scope: 'row', colspan: 3 }, 'Sin partido'),
+          celda('partido', '', cfg.partido === null, 'Sin partido', 'radio')))),
+    h('label', { class: 'opcion ancha' }, h('input', { type: 'checkbox', name: 'pre', value: '1', checked: cfg.pretemporada }), h('span', {}, 'Pretemporada (más intensidad)')),
+    h('p', { class: 'nota' }, 'Solo cambia esta semana. Los días habituales están en Ajustes.'));
 
   const copiar = () => {
     const ant = estado.semanas[P.sumar(lunes, -7)];

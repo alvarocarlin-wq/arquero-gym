@@ -19,7 +19,7 @@ export const ajustesIniciales = () => ({
 });
 
 const estado = {
-  prog: null, nutricion: null, comida: {}, comidaPerfil: null, diario: {}, ajustes: null, semanas: {}, sesiones: [], saltos: [], cancha: [], activa: null,
+  prog: null, nutricion: null, comida: {}, comidaPerfil: null, compras: null, diario: {}, ajustes: null, semanas: {}, sesiones: [], saltos: [], cancha: [], activa: null,
 
   async cargar() {
     const kv = Object.fromEntries((await db.todos('kv')).map(r => [r.k, r.v]));
@@ -29,6 +29,7 @@ const estado = {
     this.activa = kv.activa || null;
     this.comida = Object.fromEntries(Object.entries(kv).filter(([k]) => k.startsWith('comida-')));
     this.comidaPerfil = kv['perfil-comida'] || null;
+    this.compras = kv.compras || null;
     this.diario = Object.fromEntries(Object.entries(kv).filter(([k]) => k.startsWith('diario-')));
     this.semanas = Object.fromEntries((await db.todos('semanas')).map(s => [s.lunes, s]));
     this.sesiones = await db.todos('sesiones');

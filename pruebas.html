@@ -21,7 +21,7 @@
     import { textoReporte } from './js/reporte.js';
     import { validarRespaldo, textoImportar, nombreRespaldo } from './js/vistas/ajustes.js';
     import { corregirSesion } from './js/vistas/historial.js';
-    import { objetivos, comidaVista } from './js/vistas/comida.js';
+    import { objetivos, comidaVista, comidaDe, frecuentes, marcadosDe } from './js/vistas/comida.js';
     import { puedeBajar } from './js/cuerpo.js';
 
     const prog = await (await fetch('data/programa.json')).json();
@@ -138,21 +138,48 @@
         });
         igual(salen.join(' '), 'BA BC BA BC');
       },
-      'Arquero: manos unos 15 min, hombro unos 12 y calentamiento de partido unos 20': () => {
+      'Arquero: manos unos 18 min, hombro unos 18 y calentamiento de partido unos 20': () => {
         const min = k => P.minutos(P.construirSesion(estado(), k, LUNES, LUNES));
-        igual(min('G'), 15);
-        igual(min('H'), 12);
+        igual(min('G'), 18);
+        igual(min('H'), 18);
         exigir(min('P') >= 18 && min('P') <= 21, `partido: ${min('P')} min`);
       },
       'Arquero: con dolor se quita lo que carga esa zona': () => {
         const ids = (zona, k) => P.construirSesion(estado({ perfil: { lesiones: [zona] } }), k, LUNES, LUNES).map(p => p.id);
         igual(ids('muneca', 'G').join(), '');
         igual(ids('hombro', 'H').join(), 'rot_externa_elastico,muneca_flexion,muneca_extension,dedos_elastico');
-        igual(ids('muneca', 'H').join(), 'rot_externa_elastico,rot_externa_90,yt_boca_abajo');
+        igual(ids('muneca', 'H').join(), 'pasadas_elastico,rot_externa_elastico,separar_elastico,rot_externa_90,yt_boca_abajo');
         exigir(!ids('rodilla', 'P').includes('calienta_saltar'));
         exigir(!P.construirSesion(estado({ perfil: { lesiones: ['hombro'] }, lugar: 'casa' }), 'A', LUNES, LUNES).some(p => p.id === 'plancha_toque'), 'plancha con toque');
         const rot = P.construirSesion(estado({ perfil: { lesiones: ['hombro'] } }), 'H', LUNES, LUNES)[0];
-        exigir(rot.reps === 10 && rot.rpe === 3, 'rotación muy suave');
+        exigir(rot.series === 2 && rot.reps === 10 && rot.rpe === 3, 'rotación muy suave');
+      },
+      'Casa: hay tracción, y con el hombro lesionado vuelve a superman': () => {
+        const ids = lesiones => P.construirSesion(estado({ perfil: { lesiones }, lugar: 'casa' }), 'B', LUNES, LUNES).map(p => p.id);
+        exigir(ids([]).includes('yt_boca_abajo') && !ids([]).includes('superman'), 'sin lesiones');
+        exigir(ids(['hombro']).includes('superman') && !ids(['hombro']).includes('yt_boca_abajo'), 'hombro');
+      },
+      'Press en diagonal: en casa y con mochila tiene variante, y la barra hexagonal no llega a menores de 15': () => {
+        const ids = (opciones, k = 'B', s = 0) => P.construirSesion(estado(opciones), k, P.sumar(LUNES, s * 7), P.sumar(LUNES, s * 7)).map(p => p.id);
+        exigir(ids().includes('press_landmine'));
+        exigir(ids({ lugar: 'casa' }).includes('flexion_pica') && ids({ lugar: 'mochila' }).includes('press_bidones'));
+        exigir(ids({}, 'A', 8).includes('pm_hexagonal'), 'ciclo 2');
+        exigir(!ids({ perfil: { edad: 14 } }, 'A', 8).includes('pm_hexagonal'), '14 años');
+      },
+      'Lesiones: si la variante del ciclo vuelve al ejercicio de siempre, no se recorta': () => {
+        const lunes = P.sumar(LUNES, 9 * 7);
+        const goblet = lesiones => P.construirSesion(estado({ perfil: { lesiones } }), 'A', lunes, lunes).find(p => p.id === 'goblet');
+        const sana = P.construirSesion(estado(), 'A', P.sumar(LUNES, 7), P.sumar(LUNES, 7)).find(p => p.id === 'goblet');
+        exigir(goblet(['espalda']) && goblet(['espalda']).series === sana.series && goblet(['espalda']).rpe === sana.rpe);
+      },
+      'Tiempo: con 45 minutos el press en diagonal puede salir, con 60 no': () => {
+        const b = minutos => {
+          const est = estado();
+          est.ajustes.minutos = minutos;
+          return [0, 1, 2, 4, 6].map(s => P.construirSesion(est, 'B', P.sumar(LUNES, s * 7), P.sumar(LUNES, s * 7)).some(p => p.id === 'press_landmine'));
+        };
+        exigir(b(60).every(Boolean), '60 min');
+        exigir(b(45).some(v => !v), '45 min');
       },
       'Arquero: estas rutinas no reemplazan la sesión de gimnasio del día': () => {
         const sesiones = ['G', 'H'].map(k => ({ sesion: k, lunes: LUNES, fecha: LUNES, avance: 1, ejercicios: [] }));
@@ -279,6 +306,37 @@
             exigir(Math.abs(suma - meta) <= 250, `${cuerpo.peso} kg, ${tipo}: ${suma} de ${meta}`);
           }
         }
+      },
+      'Comida: la hora decide qué comida se abre': () => igual([8, 13, 17, 21].map(h => comidaDe(h)).join(''), 'dacn'),
+      'Comida: los frecuentes parten por los de esa comida y omiten lo ya anotado hoy': () => {
+        const est = estado();
+        const dia = comido => ({ agua: 0, hechos: [], comido });
+        est.comida = {
+          'comida-2029-01-01': dia({ d: { pan: 1, huevo: 1 }, a: { arroz: 1 } }),
+          'comida-2029-01-02': dia({ d: { huevo: 2 }, n: { arroz: 1 } }),
+          ['comida-' + P.hoy()]: dia({ d: { pan: 1 } })
+        };
+        igual(frecuentes(est, 'd').map(a => a.id).join(), 'huevo,arroz');
+        igual(frecuentes(est, 'a')[0].id, 'arroz');
+      },
+      'Comida: el agua va antes de las comidas y solo una aparece abierta': () => {
+        const est = estado({ cuerpo: { peso: 80, estatura: 178, sexo: 'h' } });
+        const vista = document.createElement('div');
+        vista.append(...comidaVista(est));
+        const texto = vista.textContent;
+        exigir(texto.indexOf('vaso de agua') > 0 && texto.indexOf('vaso de agua') < texto.indexOf('Mis comidas'), 'orden');
+        igual(vista.querySelectorAll('details.plato[open]').length, 1);
+      },
+      'Compras: las marcas valen solo por su semana y viajan en el respaldo': () => {
+        const est = estado();
+        est.compras = { lunes: LUNES, marcados: ['pan'] };
+        igual(marcadosDe(est, LUNES).join(), 'pan');
+        igual(marcadosDe(est, P.sumar(LUNES, 7)).join(), '');
+        const r = respaldo('Ana');
+        r.datos.kv.push({ k: 'compras', v: est.compras });
+        exigir(validarRespaldo(r));
+        r.datos.kv.push({ k: 'compras', v: { lunes: LUNES } });
+        exigir(!validarRespaldo(r), 'acepta marcas rotas');
       },
       'Peso corporal: con IMC 25 a 30 se exige la cintura': () => {
         const est = estado();

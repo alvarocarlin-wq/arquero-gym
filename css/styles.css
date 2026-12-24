@@ -76,7 +76,7 @@ figure { margin: .5rem 0; }
 .anim img.activa { opacity: 1; }
 .sin-imagen { position: absolute; inset: 0; display: grid; place-items: center; color: #10201b; }
 figcaption { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
-.pausa { width: auto; min-height: 2.8rem; margin: .4rem 0 0; }
+.pausa { width: auto; min-height: 2.8rem; margin: .4rem 0 0; white-space: nowrap; flex: none; }
 .datos { display: grid; grid-template-columns: repeat(4, 1fr); gap: .4rem; margin: .6rem 0; }
 .datos div { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: .7rem; padding: .4rem .2rem; text-align: center; }
 .datos dt { font-size: .75rem; color: var(--tenue); text-transform: uppercase; }
@@ -125,6 +125,9 @@ summary strong + span { display: block; font-size: .95rem; color: var(--tenue); 
 .vasos { font: 800 2.4rem/1 var(--titulos); color: var(--realce); text-align: center; margin: .3rem 0; }
 .opcion.ancha { margin: .35rem 0; }
 
+.claves { margin: .6rem 0 0; padding: .6rem .9rem; border-left: .3rem solid var(--realce); border-radius: .4rem; background: var(--tarjeta); }
+.claves ul { margin: 0; padding-left: 1.1rem; }
+.claves p { margin: .35rem 0 0; }
 .como { margin: .6rem 0 0; padding-left: 1.3rem; }
 .como li { margin: .3rem 0; }
 .como li::marker { color: var(--realce); font-weight: 800; }
@@ -290,3 +293,25 @@ fieldset[hidden] { display: none; }
 .carga-actual { display: block; text-align: center; font: 800 1.35rem var(--titulos); }
 main:has(.carga-rapida) { padding-bottom: calc(17rem + env(safe-area-inset-bottom)); }
 body:has(.descanso:not([hidden])) .carga-rapida { display: none; }
+
+/* secciones y comidas plegadas */
+.plegable > summary, .sub-plegable > summary, .plato > summary { display: flex; align-items: center; justify-content: space-between; gap: .5rem; list-style: none; }
+.plegable > summary::-webkit-details-marker, .sub-plegable > summary::-webkit-details-marker, .plato > summary::-webkit-details-marker { display: none; }
+.plegable > summary::after, .sub-plegable > summary::after, .plato > summary::after { content: "▸"; color: var(--realce); font-size: 1.3rem; flex: none; }
+.plegable[open] > summary::after, .sub-plegable[open] > summary::after, .plato[open] > summary::after { content: "▾"; }
+.plegable > summary h2 { margin: 0; }
+.sub-plegable { border-top: 1px solid var(--borde); margin-top: .5rem; }
+.sub-plegable > summary { font-weight: 700; }
+.resumen-plato { display: block; min-width: 0; }
+.resumen-plato > span { display: block; }
+.resumen-plato .etiqueta b { margin-left: .6rem; color: var(--tinta); letter-spacing: .02em; }
+.cifra-energia { font: 800 2.2rem/1 var(--titulos); color: var(--realce); }
+.agua { display: grid; grid-template-columns: 4rem 1fr; gap: .5rem; }
+.agua button { margin: .3rem 0; }
+
+/* programar la semana */
+.rejilla-semana th, .rejilla-semana td { padding: 0; }
+.rejilla-semana thead th { text-align: center; font-size: .8rem; text-transform: uppercase; color: var(--tenue); }
+.rejilla-semana tbody th { font-weight: 600; }
+.celda { display: flex; align-items: center; justify-content: center; min-width: 3.4rem; min-height: 3rem; margin: 0; }
+.celda input { width: 1.6rem; height: 1.6rem; accent-color: var(--marca); }

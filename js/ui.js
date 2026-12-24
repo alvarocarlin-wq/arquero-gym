@@ -15,7 +15,8 @@ export function h(tag, attrs = {}, ...hijos) {
 
 export const rutas = ej => [0, 1].map(n => ej.foto ? `img/ejercicios/${ej.foto}_${n}.jpg` : `img/dibujos/${ej.dibujo}_${n}.jpg`);
 
-export function animacion(ej) {
+// «claves» va entre la figura y los pasos: es lo que se mira a mitad de serie.
+export function animacion(ej, claves) {
   const imgs = rutas(ej).map((src, i) => h('img', {
     src, alt: i ? '' : `Demostración: ${ej.nombre}`, class: i ? '' : 'activa',
     onerror: e => e.target.replaceWith(h('span', { class: 'sin-imagen' }, 'Imagen no disponible'))
@@ -26,6 +27,7 @@ export function animacion(ej) {
     boton.textContent = p ? '▶ Seguir' : '⏸ Pausa';
   } }, '⏸ Pausa');
   return h('figure', {}, caja, h('figcaption', {}, ej.dibujo ? h('span', { class: 'etiqueta' }, 'Ilustración referencial') : h('span'), boton),
+    claves,
     ej.pasos && h('ol', { class: 'como' }, ej.pasos.map(p => h('li', {}, p))));
 }
 
@@ -56,6 +58,15 @@ export const confirmar = (titulo, texto, si = 'Sí') => new Promise(ok => {
     { texto: si, clase: 'pri', accion: () => ok(true) }
   ]);
 });
+
+// Secciones que se pliegan. Recuerdan cómo quedaron aunque la pantalla se vuelva a dibujar.
+const plegados = new Map();
+export const desplegar = clave => plegados.set(clave, true);
+export function plegable(clave, resumen, contenido, { abierto = false, clase = 'tarjeta plegable' } = {}) {
+  const caja = h('details', { class: clase, open: plegados.get(clave) ?? abierto },
+    h('summary', { onclick: () => plegados.set(clave, !caja.open) }, resumen), contenido);
+  return caja;
+}
 
 export function aviso(texto) {
   const t = h('div', { class: 'aviso', role: 'status' }, texto);

@@ -69,14 +69,14 @@ python herramientas/generar_recursos.py
 
 Si no hay una foto adecuada, usa `"dibujo": "mi_dibujo"` y define las dos posturas en
 `DIBUJOS` dentro de `herramientas/generar_recursos.py`; `herramientas/render3d.py` las convierte en un atleta 3D
-(requiere `pip install numpy`; tarda unos minutos). Las manos vistas de cerca se dibujan en plano, en `MANOS`.
+(requiere `pip install numpy`; tarda unos minutos). Las manos vistas de cerca también salen de `render3d.py` (`PRIMEROS_PLANOS`).
 La app lo marca como "Ilustración referencial".
 
 ### Que el cambio llegue a los teléfonos
 
 La app abre desde la copia guardada en el teléfono, sin esperar a la red.
 
-- **Código, estilos o imágenes:** sube el número de `CACHE` en `sw.js` (por ejemplo `arquero-gym-v17` → `v18`).
+- **Código, estilos o imágenes:** sube el número de `CACHE` en `sw.js` (por ejemplo `arquero-gym-v19` → `v20`).
   Sin eso, los teléfonos siguen con la versión anterior. Al detectarla, la app ofrece **Actualizar**.
 - **`data/programa.json` y `data/nutricion.json`:** se renuevan solos; el cambio se ve al abrir la app por segunda vez.
   Un archivo con un error de escritura no reemplaza la copia que ya funciona.
@@ -85,10 +85,12 @@ Si la app muestra "No se pudo abrir la app", casi siempre es una coma o comilla 
 
 ## Cómo decide la app
 
-- Se programa semana a semana en **Programa → Programar semana**: gimnasio, cancha, partido y pretemporada.
+- Se programa semana a semana en **Programa → Programar semana**: una fila por día (gimnasio, cancha, partido) y pretemporada. Los días habituales se fijan en Ajustes.
 - Víspera de partido: solo sesión B, con 2 series. Dos días antes: B o C sin curl nórdico. Día después: B o movilidad.
 - Con dos días de gimnasio se alternan las sesiones: tiene prioridad la que lleva más tiempo sin hacerse.
 - En los ciclos pares cambian seis ejercicios de A y B (solo en el gimnasio).
+- Una lesión puede cambiar el reemplazo en casa (`lesiones.*.enCasa`). Los ítems con `"previo": true` (entrar en calor) no mantienen viva una rutina si no queda nada más.
+- Con un límite corto, los ítems con `"prescindible": true` salen antes de quitar series a los ejercicios principales.
 - Los ejercicios que reemplazan sin peso (marcados `"altas": true`) van con `repsSinPeso` de la semana, bajando en 3 segundos.
 - El primer ejercicio de fuerza con peso muestra series de aproximación. Los saltos indican cómo caer.
 - El peso sugerido sube solo tras 2 sesiones completas marcadas "Fácil" o "Bien" (3 si el salto es grande) y se convierte al cambiar las repeticiones.
@@ -98,7 +100,9 @@ Si la app muestra "No se pudo abrir la app", casi siempre es una coma o comilla 
 ## En casa y alimentación
 
 - En **Hoy** se elige **Gimnasio** o **En casa**. Los reemplazos sin implementos están en `casa` dentro de `data/programa.json`; los ejercicios válidos en casa llevan `"casa": true`.
-- La pestaña **Comida** muestra orientaciones según el día, un contador de agua y hábitos. Los textos se editan en `data/nutricion.json`. No es una dieta personal.
+- La pestaña **Comida** muestra la energía, el agua, las comidas del día y los hábitos. Los textos se editan en `data/nutricion.json`. No es una dieta personal.
+  Cada comida se abre al tocarla (la que toca por la hora ya viene abierta) y ofrece **Comí la sugerencia**, **Lo de ayer** y los alimentos **frecuentes**.
+- **Compras:** lo marcado se guarda durante la semana y se limpia solo el lunes.
 
 ## Partido, mochila, videos y logros
 
@@ -125,7 +129,7 @@ Los umbrales son reglas prácticas, no límites médicos.
 
 ## Duración y sesiones parciales
 
-- En **Ajustes** se elige el tiempo máximo por sesión (60 minutos por defecto; 15 más en pretemporada). Si no cabe, la app acorta descansos, quita series y después omite los ejercicios marcados con `"opcional": true`.
+- En **Ajustes** (las secciones se abren al tocarlas) se elige el tiempo máximo por sesión (60 minutos por defecto; 15 más en pretemporada). Si no cabe, la app acorta descansos, quita series y después omite los ejercicios marcados con `"opcional": true`.
 - Una sesión cuenta como hecha desde el 70 % de las series; con menos queda como parcial (◐) y sigue pendiente.
 - Si una alternativa se mide distinto, decláralo en el ejercicio con `porLado`, `unidad` y `reps`.
 

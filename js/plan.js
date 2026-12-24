@@ -67,6 +67,7 @@ export function recortar(pasos, limite) {
     p => p.tipo === 'principal' && { series: Math.min(p.series, 3) },
     p => (p.tipo === 'potencia' || p.tipo === 'salto') && { series: Math.min(p.series, 3), descanso: Math.min(p.descanso, 60) },
     p => p.tipo === 'principal' && { descanso: Math.min(p.descanso, 60) },
+    p => p.prescindible && null,
     p => p.tipo === 'principal' && { series: Math.min(p.series, 2) }
   ];
   let actual = pasos;
@@ -186,6 +187,8 @@ export function construirSesion(estado, clave, lunes, f, lugar = estado.ajustes.
     if (lesiones.some(l => l.quitar.includes(id))) continue;
     if (enCasa(lugar)) {
       id = (lugar === 'mochila' && prog.mochila[id]) || prog.casa[id] || id;
+      // Hay lesiones que piden otra variante solo para lo que se hace en casa.
+      for (const l of lesiones) if (l.enCasa?.[id]) id = l.enCasa[id];
       sustituir();
       if (lesiones.some(l => l.quitar.includes(id)) || !sirveEnCasa(prog.ejercicios[id], lugar)) continue;
     }
@@ -215,14 +218,14 @@ export function construirSesion(estado, clave, lunes, f, lugar = estado.ajustes.
     const paso = {
       id, bloque: it.bloque, tipo, series, reps, rpe, unidad: it.unidad || 'reps',
       porLado: !!it.porLado, descanso: it.descanso, opcional: !!it.opcional, hechas: [], sensacion: null,
-      ...(it.progresion && { protegido: true }), ...(lento && { lento: true }), ...(sesion.extra && { corto: true }),
+      ...(it.progresion && { protegido: true }), ...(lento && { lento: true }), ...(sesion.extra && { corto: true }), ...(it.previo && { previo: true }), ...(it.prescindible && { prescindible: true }),
       ...(tipo === 'salto' && { aterrizaje: semana.encadena && ej.encadena && !edad.aterrizajeQuieto ? 'encadena' : 'quieto' })
     };
     // Un sustituto por lesión nunca hereda la dosis completa; algunas lesiones fijan la suya.
-    if (porLesion && !fijo) { paso.series = Math.min(paso.series, 3); paso.rpe = Math.min(paso.rpe, 6); }
+    if (porLesion && !fijo && id !== it.id) { paso.series = Math.min(paso.series, 3); paso.rpe = Math.min(paso.rpe, 6); }
     for (const l of lesiones) {
       const d = l.dosis?.[id];
-      if (d) Object.assign(paso, { series: Math.min(paso.series, d.series), reps: d.reps, rpe: Math.min(paso.rpe, d.rpe) });
+      if (d) Object.assign(paso, { series: fijo ? d.series : Math.min(paso.series, d.series), reps: d.reps, rpe: Math.min(paso.rpe, d.rpe) });
     }
     pasos.push(id === it.id ? paso : adaptar(paso, prog.ejercicios[id]));
   }
@@ -234,6 +237,8 @@ export function construirSesion(estado, clave, lunes, f, lugar = estado.ajustes.
   const listos = recortar(pasos, limite && limite + (pre ? 15 : 0));
   // El lado que salta menos hace una serie más, salvo en descarga o la víspera. Va después del recorte.
   const lado = clave === 'C' && !semana.descarga && !vispera && compararLados(estado.saltos)?.lado;
+  // Si una lesión deja solo la preparación, no hay rutina que hacer.
+  if (listos.every(p => p.previo)) return [];
   return lado ? listos.map(p => p.id === 'salto_lateral' ? { ...p, series: p.series + 1, ladoDebil: lado } : p) : listos;
 }
 

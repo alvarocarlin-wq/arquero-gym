@@ -15,7 +15,7 @@ import urllib.request
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import render3d  # noqa: E402
@@ -86,25 +86,17 @@ DIBUJOS = {
         P((96, 28), (96, 44), (98, 84), ((120, 62), (142, 68)), ((112, 68), (142, 68)), ((122, 106), (120, 138)), ((74, 110), (52, 136)), [linea(144, 40, 144, 140)]),
         P((106, 46), (104, 62), (102, 102), ((124, 76), (142, 72)), ((116, 80), (142, 72)), ((134, 104), (132, 138)), ((78, 132), (46, 136)), [linea(144, 40, 144, 140)]),
     ],
-    "deslizamiento_pared": [
-        de_pie(x=84, brazos=(((24, 56), (22, 30)), ((24, 58), (24, 32))), piernas=((2, 108, 6), (6, 108, 12)), extra=[PARED]),
-        de_pie(x=84, brazos=(((14, 24), (12, 2)), ((16, 26), (16, 3))), piernas=((2, 108, 6), (6, 108, 12)), extra=[PARED]),
-    ],
     "sentadilla_cajon": [
         P((100, 22), (100, 38), (100, 80), ((118, 56), (132, 48)), ((112, 58), (132, 50)), ((106, 108), (108, 138)), ((112, 108), (116, 138)), [caja(52, 108, 34, 30)]),
         P((100, 48), (94, 62), (76, 104), ((116, 68), (138, 62)), ((110, 72), (138, 64)), ((112, 102), (108, 138)), ((118, 104), (116, 138)), [caja(52, 108, 34, 30)]),
     ],
     "talon_una": [
-        P((100, 26), (100, 42), (100, 82), ((118, 56), (138, 56)), ((90, 66), (90, 88)), ((102, 108), (102, 134)), ((86, 106), (68, 112)), [caja(92, 134, 30, 6), linea(140, 30, 140, 140), peso(90, 92)]),
-        P((100, 16), (100, 32), (100, 72), ((118, 48), (138, 52)), ((90, 56), (90, 78)), ((102, 98), (102, 124)), ((86, 96), (68, 102)), [caja(92, 134, 30, 6), linea(102, 124, 110, 134), linea(140, 30, 140, 140), peso(90, 82)]),
+        P((100, 26), (100, 42), (100, 82), ((90, 66), (90, 88)), ((118, 56), (138, 56)), ((102, 108), (102, 134)), ((86, 106), (68, 112)), [caja(106, 134, 22, 6), linea(140, 30, 140, 140), peso(90, 92)]),
+        P((100, 16), (100, 32), (100, 72), ((90, 56), (90, 78)), ((118, 48), (138, 52)), ((102, 98), (102, 124)), ((86, 96), (68, 102)), [caja(106, 134, 22, 6), linea(140, 30, 140, 140), peso(90, 82)]),
     ],
     "plancha_toque": [
         P((152, 74), (138, 84), (90, 96), ((138, 112), (140, 138)), ((130, 112), (128, 138)), ((60, 114), (30, 136)), ((66, 118), (38, 138))),
         P((152, 74), (138, 84), (90, 96), ((138, 112), (140, 138)), ((158, 108), (136, 88)), ((60, 114), (30, 136)), ((66, 118), (38, 138))),
-    ],
-    "lanz_rotacional": [
-        de_pie(x=80, brazos=(((-20, 66), (-34, 74)), ((-6, 70), (-30, 80))), piernas=((-14, 110, -18), (14, 108, 22)), dy=8, extra=[peso(44, 86, 10), linea(182, 10, 182, 140)]),
-        de_pie(x=86, brazos=(((22, 52), (44, 54)), ((24, 58), (46, 60))), piernas=((-6, 110, -18), (18, 108, 22)), extra=[peso(150, 56, 10), linea(182, 10, 182, 140)]),
     ],
     "rotacion_polea": [
         de_pie(x=100, brazos=(((-20, 56), (-40, 60)), ((-6, 62), (-38, 62))), piernas=((-12, 108, -18), (12, 108, 18)), extra=[linea(22, 30, 22, 140), linea(22, 60, 61, 61)]),
@@ -132,27 +124,15 @@ DIBUJOS = {
     ],
     "puntas": [
         P((110, 46), (104, 60), (82, 98), ((84, 80), (62, 96)), ((90, 82), (68, 100)), ((114, 106), (102, 138)), ((120, 108), (110, 138))),
-        P((100, 14), (100, 30), (100, 70), ((110, 16), (118, 2)), ((106, 18), (112, 3)), ((102, 100), (102, 128)), ((108, 100), (110, 128)), [linea(102, 128, 110, 138), linea(110, 128, 118, 138)]),
+        P((100, 14), (100, 30), (100, 70), ((110, 16), (118, 2)), ((106, 18), (112, 3)), ((102, 100), (102, 128)), ((108, 100), (110, 128))),
     ],
     "zancada_lateral": [
         de_pie(brazos=(((-8, 62), (-2, 70)), ((8, 62), (2, 70))), extra=[peso(100, 72, 8)]),
         P((124, 40), (122, 56), (114, 98), ((116, 78), (132, 84)), ((138, 76), (134, 86)), ((150, 108), (148, 138)), ((82, 118), (50, 138)), [peso(134, 88, 8)]),
     ],
-    "zancada_lat_casa": [
-        de_pie(brazos=(((-8, 62), (-2, 70)), ((8, 62), (2, 70)))),
-        P((124, 40), (122, 56), (114, 98), ((116, 78), (136, 74)), ((138, 76), (138, 76)), ((150, 108), (148, 138)), ((82, 118), (50, 138))),
-    ],
     "talon_casa": [
         P((100, 26), (100, 42), (100, 82), ((118, 56), (138, 56)), ((90, 66), (90, 88)), ((102, 108), (102, 134)), ((86, 106), (68, 112)), [linea(140, 30, 140, 140)]),
-        P((100, 16), (100, 32), (100, 72), ((118, 48), (138, 52)), ((90, 56), (90, 78)), ((102, 98), (102, 124)), ((86, 96), (68, 102)), [linea(102, 124, 110, 134), linea(140, 30, 140, 140)]),
-    ],
-    "flexion_pica": [
-        P((136, 96), (124, 92), (92, 64), ((132, 114), (146, 138)), ((128, 114), (140, 138)), ((72, 100), (56, 138)), ((76, 100), (62, 138))),
-        P((146, 124), (132, 116), (94, 72), ((126, 134), (146, 138)), ((120, 134), (140, 138)), ((74, 104), (56, 138)), ((78, 104), (62, 138))),
-    ],
-    "cosaca": [
-        de_pie(brazos=(((14, 58), (34, 60)), ((20, 62), (36, 62))), piernas=((-22, 108, -36), (22, 108, 36)), extra=[linea(138, 40, 138, 140)]),
-        P((114, 56), (114, 72), (112, 114), ((126, 82), (137, 68)), ((130, 88), (138, 72)), ((142, 108), (134, 138)), ((80, 126), (46, 136)), [linea(138, 40, 138, 140)]),
+        P((100, 16), (100, 32), (100, 72), ((118, 48), (138, 52)), ((90, 56), (90, 78)), ((102, 98), (102, 124)), ((86, 96), (68, 102)), [linea(140, 30, 140, 140)]),
     ],
     "curl_deslizante": [
         P((34, 128), (48, 130), (94, 112), ((66, 136), (86, 137)), ((62, 136), (80, 137)), ((136, 118), (174, 136)), ((132, 120), (168, 137))),
@@ -177,12 +157,13 @@ DIBUJOS = {
 }
 
 
-def P3(cab, cue, cad, b1, b2, p1, p2, lado=(1, 0, 0), cara=(0, 0, 1), extra=()):
-    """Postura en 3D: x a la derecha, y altura sobre el suelo, z hacia la cámara. b1/p1 son del lado "lado"."""
-    return dict(cab=cab, cue=cue, cad=cad, b1=b1, b2=b2, p1=p1, p2=p2, lado=lado, cara=cara, extra=list(extra))
+def P3(cab, cue, cad, b1, b2, p1, p2, lado=(1, 0, 0), cara=(0, 0, 1), extra=(), pd1=None, pd2=None):
+    """Postura en 3D: x a la derecha, y altura sobre el suelo, z hacia la cámara. b1/p1 son del lado "lado".
+    pd1/pd2: hacia dónde apunta el pie cuando está apoyado."""
+    return dict(cab=cab, cue=cue, cad=cad, b1=b1, b2=b2, p1=p1, p2=p2, lado=lado, cara=cara, extra=list(extra), pd1=pd1, pd2=pd2)
 
 
-BANCO = [("banco", 34, 29, 0)]
+BANCO = [("banco", 16, 29, 0)]                      # bajo la rodilla; el pie sobresale
 # sentado: brazos apoyados atrás
 _ATRAS = (((17, 26, -10), (22, 4, -19)), ((-17, 26, -10), (-22, 4, -19)))
 # de lado, cabeza a la izquierda
@@ -226,6 +207,29 @@ DIBUJOS.update({
     ],
 })
 
+# plancha: la mano cercana cruza hasta el hombro contrario
+_PLANCHA = dict(p1=((-38, 24, 7), (-68, 5, 10)), p2=((-38, 24, -7), (-68, 5, -10)), lado=(0, 0, 1), cara=(0.3, -1, 0))
+DIBUJOS["plancha_toque"] = [
+    P3((53, 61, 0), (38, 54, 0), (-10, 42, 0), ((38, 28, 11), (40, 3, 12)), ((38, 28, -11), (40, 3, -12)), **_PLANCHA),
+    P3((53, 61, 0), (38, 54, 0), (-10, 42, 0), ((48, 39, 16), (37, 50, -7)), ((38, 28, -11), (40, 3, -12)), **_PLANCHA),
+]
+
+
+def _rodilla(brazos, extra):
+    """Arrodillado sobre una rodilla, de frente a la cámara."""
+    (codo, mano) = brazos
+    return P3((0, 90, 0), (0, 73, 0), (0, 33, 0), (codo, mano), tuple((-x, y, z) for x, y, z in (codo, mano)),
+              ((6, 34, 27), (7, 4, 28)), ((-6, 5, 1), (-7, 5, -27)), pd1=(0, 0, 1), extra=extra)
+
+
+_HOMBRO = ((22, 51, 5), (18, 71, 8))
+_ARRIBA = ((16, 89, 4), (11, 108, 2))
+DIBUJOS["press_hombro"] = [
+    _rodilla(_HOMBRO, [peso(118, 65), peso(82, 65)]),
+    _rodilla(_ARRIBA, [peso(111, 28), peso(89, 28)]),
+]
+
+
 def _bulto(tipo, x, y):
     return (tipo, x, y)
 
@@ -244,12 +248,8 @@ DIBUJOS.update({
         P((140, 56), (126, 62), (84, 86), ((100, 68), (114, 86)), ((96, 70), (110, 88)), ((100, 108), (102, 138)), ((106, 108), (110, 138)), [_bulto("mochila", 118, 96)]),
     ],
     "press_bidones": [
-        P((100, 40), (100, 56), (100, 96), ((84, 74), (82, 54)), ((116, 74), (118, 54)), ((128, 100), (128, 138)), ((96, 136), (60, 136)), [_bulto("bidon", 80, 50), _bulto("bidon", 120, 50)]),
-        P((100, 40), (100, 56), (100, 96), ((86, 34), (84, 12)), ((114, 34), (116, 12)), ((128, 100), (128, 138)), ((96, 136), (60, 136)), [_bulto("bidon", 83, 9), _bulto("bidon", 117, 9)]),
-    ],
-    "paseo_bidones": [
-        de_pie(brazos=(((-17, 64), (-20, 86)), ((17, 64), (20, 86))), piernas=((-9, 108, -12), (9, 108, 9)), extra=[_bulto("bidon", 79, 97), _bulto("bidon", 121, 97)]),
-        de_pie(dy=-2, brazos=(((-17, 64), (-20, 86)), ((17, 64), (20, 86))), piernas=((-9, 108, -9), (9, 108, 12)), extra=[_bulto("bidon", 79, 95), _bulto("bidon", 121, 95)]),
+        _rodilla(_HOMBRO, [_bulto("bidon", 119, 64), _bulto("bidon", 81, 64)]),
+        _rodilla(_ARRIBA, [_bulto("bidon", 112, 25), _bulto("bidon", 88, 25)]),
     ],
 })
 
@@ -257,6 +257,115 @@ DIBUJOS["arranques"] = [
     P((92, 38), (86, 52), (72, 90), ((94, 76), (110, 76)), ((82, 80), (98, 84)), ((94, 110), (86, 138)), ((74, 112), (60, 138))),
     P((142, 38), (130, 50), (104, 82), ((114, 72), (98, 62)), ((148, 68), (156, 48)), ((138, 88), (128, 116)), ((86, 108), (56, 128))),
 ]
+
+# ---------------------------------------------------------------- ejercicios con material, en 3D
+def tubo(mat, a, b, r):
+    return ("tubo", mat, a, b, r)
+
+
+def rueda(centro, eje, r, medio=1.8):
+    return ("rueda", centro, eje, r, medio)
+
+
+def _de_pie3(b1, b2, extra=()):
+    """De pie, mirando a la cámara."""
+    return P3((0, 114, 0), (0, 98, 0), (0, 58, 0), b1, b2, ((6, 31, 1), (7, 4, 0)), ((-6, 31, 1), (-7, 4, 0)),
+              pd1=(0.2, 0, 1), pd2=(-0.2, 0, 1), extra=extra)
+
+
+def _simetricos(codo, mano):
+    return (codo, mano), tuple((-x, y, z) for x, y, z in (codo, mano))
+
+
+def _banda(mano):
+    x, y, z = mano
+    return tubo("elastico", (x, y, z), (-x, y, z), 1.1)
+
+
+DIBUJOS["pasadas_elastico"] = [
+    _de_pie3(*_simetricos((19, 75, 8), (27, 57, 14)), extra=[_banda((27, 57, 14))]),
+    _de_pie3(*_simetricos((24, 105, -10), (36, 113, -25)), extra=[_banda((36, 113, -25))]),
+]
+DIBUJOS["separar_elastico"] = [
+    _de_pie3(*_simetricos((13, 82, 18), (8, 84, 36)), extra=[_banda((8, 84, 36))]),
+    _de_pie3(*_simetricos((29, 89, 4), (46, 88, 8)), extra=[_banda((46, 88, 8))]),
+]
+
+
+def _landmine(codo, mano):
+    """Rodilla del lado que empuja en el suelo; la barra sale de una base delante y la mano la rodea."""
+    base = np.array((74.0, 3.0, 6.0))
+    hombro = np.array((-2.0, 69.0, 9.5))
+    hacia = np.array(mano, dtype=float) - base
+    hacia /= np.linalg.norm(hacia)
+    largo = np.array((hacia[1], -hacia[0], 0.0))                     # los dedos cruzan la barra
+    largo /= np.linalg.norm(largo)
+    grueso = np.cross(largo, hacia)
+    centro = np.array(mano, dtype=float) + largo * 3.6 + grueso * 2.2     # por aquí pasa la barra, dentro del puño
+    u = centro - base
+    u /= np.linalg.norm(u)
+    punta = tuple(centro + u * 2.5)
+    disco = tuple(centro - u * 11)
+    p = P3((0, 90, 0), (-2, 73, 0), (-6, 33, 0), (codo, mano), ((4, 52, -15), (16, 40, -10)),
+           ((-9, 5, 6), (-36, 5, 6)), ((22, 34, -7), (23, 4, -7)), lado=(0, 0, 1), cara=(1, 0, 0), pd2=(1, 0, 0),
+           extra=[tubo("metal", tuple(base), punta, 1.7), rueda(disco, tuple(u), 9.5, 2.4),
+                  tubo("disco", (74, 1, 2), (74, 1, 10), 3.5)])
+    return dict(p, manos={1: (tuple(largo), tuple(u))}, puno=(1,))
+
+
+DIBUJOS["press_landmine"] = [_landmine((-1, 51, 14), (13, 66, 9)), _landmine((15, 83, 11), (29, 98, 6))]
+
+
+def _hexagonal(alto):
+    """Barra hexagonal alrededor del cuerpo, con las asas a la altura «alto»."""
+    y = alto - 12
+    esquinas = [(-10, y, -15), (10, y, -15), (23, y, 0), (10, y, 15), (-10, y, 15), (-23, y, 0)]
+    piezas = [tubo("metal", a, b, 1.3) for a, b in zip(esquinas, esquinas[1:] + esquinas[:1])]
+    for z in (-15, 15):
+        piezas += [tubo("disco", (-8, alto, z), (8, alto, z), 1.5),
+                   tubo("metal", (-8, alto, z), (-8, y, z), 1.0), tubo("metal", (8, alto, z), (8, y, z), 1.0),
+                   tubo("metal", (0, y, z), (0, y, z * 1.95), 1.5), rueda((0, y, z * 1.75), (0, 0, 1), 11.5)]
+    return piezas
+
+
+DIBUJOS["pm_hexagonal"] = [
+    P3((25, 74, 0), (12, 62, 0), (-17, 40, 0), ((5, 43, 14), (0, 25, 15)), ((5, 43, -14), (0, 25, -15)),
+       ((8, 30, 8), (0, 4, 9)), ((8, 30, -8), (0, 4, -9)), lado=(0, 0, 1), cara=(0.7, -0.7, 0), pd1=(1, 0, 0), pd2=(1, 0, 0),
+       extra=_hexagonal(24)),
+    P3((0, 114, 0), (0, 98, 0), (0, 58, 0), ((-1, 72, 13), (1, 52, 15)), ((-1, 72, -13), (1, 52, -15)),
+       ((1, 31, 8), (0, 4, 9)), ((1, 31, -8), (0, 4, -9)), lado=(0, 0, 1), cara=(1, 0, 0), pd1=(1, 0, 0), pd2=(1, 0, 0),
+       extra=_hexagonal(52)),
+]
+
+
+def _apoyo(cab, cue, cad, codo, mano):
+    p = P3(cab, cue, cad, (codo, mano), ((-4, 25, -17), (-9, 3, -20)),
+           ((-20, 6, 7), (-49, 5, 8)), ((-20, 6, -7), (-49, 5, -8)), lado=(0, 0, 1), cara=(0.8, -0.6, 0),
+           extra=[("balon", 122, 129.5, 8.5, 9)])
+    p["manos"] = {1: ((1, -0.35, 0.05), (0, 0, -1))}
+    return p
+
+
+DIBUJOS["apoyo_balon"] = [
+    _apoyo((20, 56, 0), (5, 49, 0), (-23, 36, 0), (14, 33, 13), (20, 19, 9)),
+    _apoyo((35, 55, 0), (20, 48, 0), (-14, 36, 0), (20, 33, 14), (21, 19, 9)),
+]
+
+
+def _botes(lado_balon, mano1, codo1, mano2, codo2):
+    """De rodillas; el balón pasa de una mano a la otra con un bote."""
+    p = P3((0, 87, 9), (0, 71, 6), (0, 32, 0), (codo1, mano1), (codo2, mano2),
+           ((10, 5, 7), (11, 5, -21)), ((-10, 5, 7), (-11, 5, -21)), cara=(0, -0.15, 1),
+           extra=[("balon", 100 + 17 * lado_balon, 118, 8, 27)])
+    p["manos"] = {s: ((0, -0.35, 1), (-s, 0, 0)) for s in (1, -1)}
+    return p
+
+
+DIBUJOS["botes_balon"] = [
+    _botes(1, (18, 31, 24), (21, 49, 12), (-20, 34, 22), (-21, 51, 11)),
+    _botes(-1, (20, 34, 22), (21, 51, 11), (-18, 31, 24), (-21, 49, 12)),
+]
+
 
 def frente(x=100, dy=14, codo=(21, 62), mano=(12, 72), piernas=((-18, 108, -16), (18, 108, 16)), za=(9, 25), zc=(5, 9), zr=8, extra=()):
     """Postura de arquero vista de frente, con las manos delante. «codo» y «mano»: separación del centro y altura."""
@@ -274,8 +383,19 @@ def elastico(x1, y1, z1, x2, y2, z2):
 
 def agachado(extra):
     """Postura baja para el balón raso, sin apoyar las rodillas."""
-    return dict(P((100, 68), (100, 82), (100, 112), ((84, 106), (93, 124)), ((116, 106), (107, 124)),
-                  ((74, 114), (84, 138)), ((126, 114), (116, 138)), extra), za=(18, 30), zc=(14, 24), zr=14)
+    return dict(P((100, 68), (100, 82), (100, 112), ((84, 106), (96, 124)), ((116, 106), (104, 124)),
+                  ((74, 114), (84, 138)), ((126, 114), (116, 138)), extra), za=(18, 25), zc=(14, 24), zr=14)
+
+
+# Dedos y pulgar de cada mano; «s» es 1 para la mano de la izquierda del dibujo.
+W = {s: ((-0.28 * s, 1, 0.12), (s, 0.1, 0)) for s in (1, -1)}           # W: pulgares casi juntos, índices abiertos
+PECHO = {s: ((0, 0.35, 1), (-s, 0, 0)) for s in (1, -1)}                # palmas arriba, meñiques juntos
+RASO = {s: ((0, -1, 0.3), (-s, 0, 0)) for s in (1, -1)}                 # dedos abajo, meñiques juntos
+ABRAZO = {s: ((0.12 * s, 1, -0.3), (-s, 0, 0)) for s in (1, -1)}         # manos por delante, balón contra el pecho
+
+
+def con_manos(pose, manos):
+    return dict(pose, manos=manos)
 
 
 DIBUJOS.update({
@@ -285,19 +405,19 @@ DIBUJOS.update({
     ],
     "blocaje_w": [
         frente(dy=8, extra=[balon(100, 56, 66)]),
-        frente(dy=8, codo=(20, 40), mano=(9, 24), za=(14, 24), extra=[balon(100, 29, 33)]),
+        dict(con_manos(frente(dy=8, codo=(21, 42), mano=(8.6, 28), za=(14, 24), extra=[balon(100, 27, 33)]), W), abrir=True),
     ],
     "blocaje_pecho": [
-        frente(dy=8, extra=[balon(100, 60, 70)]),
-        frente(dy=8, codo=(13, 70), mano=(8, 60), za=(10, 25), extra=[balon(100, 58, 21)]),
+        con_manos(frente(dy=8, codo=(11, 74), mano=(4.6, 66), za=(13, 29), extra=[balon(100, 60, 66)]), PECHO),
+        con_manos(frente(dy=8, codo=(10, 73), mano=(4.6, 58), za=(12, 23), extra=[balon(100, 61, 16)]), ABRAZO),
     ],
     "blocaje_raso": [
         frente(extra=[balon(100, 130, 72)]),
-        agachado([balon(100, 126, 33)]),
+        con_manos(agachado([balon(100, 126, 33)]), RASO),
     ],
     "pasos_blocaje": [
         frente(x=70, extra=[balon(132, 62, 70)]),
-        frente(x=126, piernas=((-28, 112, -38), (20, 108, 20)), codo=(13, 70), mano=(8, 62), za=(10, 25), extra=[balon(126, 62, 21)]),
+        con_manos(frente(x=126, dy=10, codo=(10, 75), mano=(4.6, 60), za=(12, 23), extra=[balon(126, 63, 16)]), ABRAZO),
     ],
     "rot_externa_elastico": [
         frente(dy=0, codo=(15, 68), mano=(5, 70), piernas=((-9, 108, -11), (9, 108, 11)), za=(1, 24), zc=(0, 0), zr=0,
@@ -307,21 +427,15 @@ DIBUJOS.update({
     ],
     "rot_externa_90": [
         frente(dy=0, codo=(30, 45), mano=(30, 46), piernas=((-9, 108, -11), (9, 108, 11)), za=(2, 26), zc=(0, 0), zr=0,
-               extra=[("poste", 100, 62, 72), elastico(70, 46, 28, 100, 62, 72), elastico(130, 46, 28, 100, 62, 72)]),
+               extra=[("poste", 100, 52, 72), elastico(70, 46, 28, 100, 52, 72), elastico(130, 46, 28, 100, 52, 72)]),
         frente(dy=0, codo=(30, 45), mano=(31, 22), piernas=((-9, 108, -11), (9, 108, 11)), za=(2, 4), zc=(0, 0), zr=0,
-               extra=[("poste", 100, 62, 72), elastico(69, 22, 5, 100, 62, 72), elastico(131, 22, 5, 100, 62, 72)]),
+               extra=[("poste", 100, 52, 72), elastico(69, 22, 5, 100, 52, 72), elastico(131, 22, 5, 100, 52, 72)]),
     ],
     "tenis_pared": [
         P((76, 40), (74, 54), (70, 94), ((66, 76), (84, 84)), ((70, 74), (86, 72)), ((86, 112), (84, 138)), ((66, 114), (54, 138)),
           [linea(176, 12, 176, 140), balon(112, 76, 12, 4)]),
         P((78, 40), (76, 54), (70, 94), ((88, 72), (108, 66)), ((66, 74), (80, 84)), ((86, 112), (84, 138)), ((66, 114), (54, 138)),
           [linea(176, 12, 176, 140), balon(118, 62, 12, 4)]),
-    ],
-    "saque_mano": [
-        P((88, 34), (84, 48), (80, 90), ((62, 50), (50, 30)), ((104, 56), (124, 56)), ((72, 114), (60, 138)), ((102, 110), (112, 138)),
-          [balon(46, 24, 12)]),
-        P((108, 34), (102, 48), (90, 90), ((118, 30), (140, 34)), ((86, 66), (74, 80)), ((76, 114), (60, 138)), ((114, 108), (118, 138)),
-          [balon(172, 26, 12)]),
     ],
     "yt_boca_abajo": [
         P3((-45, 11, 0), (-30, 10, 0), (12, 9, 0), ((-45, 11, 19), (-61, 12, 30)), ((-45, 11, -19), (-61, 12, -30)),
@@ -331,129 +445,91 @@ DIBUJOS.update({
     ],
 })
 
+# de frente: el paso es hacia el lado, no hacia delante
+def _lateral(cab, cue, cad, b1, b2, p1, p2, extra=(), pd2=(-0.15, 0, 1)):
+    return P3(cab, cue, cad, b1, b2, p1, p2, pd1=(0.15, 0, 1), pd2=pd2, extra=extra)
+
+
+DIBUJOS["zancada_lat_casa"] = [
+    _lateral((-20, 114, 0), (-20, 98, 0), (-20, 58, 0), ((-6, 78, 10), (-17, 80, 16)), ((-34, 78, 10), (-23, 80, 16)),
+             ((-13, 31, 1), (-13, 4, 0)), ((-27, 31, 1), (-27, 4, 0))),
+    _lateral((20, 90, 9), (20, 75, 5), (20, 38, -6), ((35, 58, 13), (23, 60, 23)), ((5, 58, 13), (17, 60, 23)),
+             ((42, 32, 14), (36, 4, 2)), ((-6, 21, -3), (-27, 4, 0))),
+]
+
+_POSTE = [("tubo", "metal", (0, 0, 24), (0, 86, 24), 1.7)]
+DIBUJOS["cosaca"] = [
+    _lateral((0, 106, 1), (0, 90, 0), (0, 50, 0), ((14, 70, 10), (2, 74, 23)), ((-14, 70, 10), (-2, 74, 23)),
+             ((19, 27, 1), (34, 4, 0)), ((-19, 27, 1), (-34, 4, 0)), extra=_POSTE),
+    _lateral((11, 83, 6), (12, 68, 2), (20, 30, -10), ((25, 50, 13), (3, 60, 23)), ((-9, 52, 11), (-3, 66, 23)),
+             ((41, 28, 10), (34, 4, 0)), ((-10, 18, -4), (-34, 4, 0)), extra=_POSTE, pd2=(0, 0.8, 0.6)),
+]
+
+# en pica: solo las manos tocan el suelo, también abajo
+_PICA = dict(p1=((-25, 37, 5.5), (-44, 3, 6)), p2=((-25, 37, -5.5), (-44, 3, -6)), lado=(0, 0, 1), pd1=(1, 0, 0), pd2=(1, 0, 0))
+DIBUJOS["flexion_pica"] = [
+    P3((29, 25, 0), (21, 36, 0), (-6, 70, 0), ((31, 21, 12), (44, 2, 12)), ((31, 21, -12), (44, 2, -12)),
+       cara=(-0.78, -0.62, 0), **_PICA),
+    P3((61, 23, 0), (48, 31, 0), (12, 57, 0), ((36, 18, 20), (44, 2, 12)), ((36, 18, -20), (44, 2, -12)),
+       cara=(-0.6, -0.8, 0), **_PICA),
+]
+
+# saque por encima del hombro con el brazo estirado; el pie contrario va delante
+_SAQUE = dict(lado=(0, 0, 1), cara=(1, 0, 0), pd1=(1, 0, 0), pd2=(1, 0, 0))
+DIBUJOS["saque_mano"] = [
+    dict(P3((-12, 104, 0), (-16, 90, 0), (-20, 48, 0), ((-37, 86, 12), (-58, 89, 13)), ((5, 86, -12), (26, 87, -12)),
+            ((-29, 25, 7), (-41, 4, 8)), ((3, 28, -6), (12, 4, -7)), extra=[balon(36, 41, 13, 8)], **_SAQUE),
+         manos={1: ((-1, 0.15, 0), (0, 0, 1))}),
+    P3((9, 103, 0), (3, 90, 0), (-9, 48, 0), ((13, 106, 12), (24, 124, 11)), ((-6, 67, -13), (-3, 46, -12)),
+       ((-23, 25, 7), (-40, 7, 8)), ((15, 28, -6), (17, 4, -7)), extra=[balon(178, 8, 11, 8)], **_SAQUE),
+]
+
+
+def _deslizar(codo, mano):
+    """Espalda, codos y dorso de las manos contra la pared."""
+    p = _de_pie3(*_simetricos(codo, mano), extra=[("bloque", "pared", (0, 68, -11.5), (44, 68, 3))])
+    return dict(p, manos={s: ((0, 1, 0), (-s, 0, 0)) for s in (1, -1)})
+
+
+DIBUJOS["deslizamiento_pared"] = [_deslizar((27, 83, -5), (28, 104, -5)), _deslizar((21, 108, -5), (27, 128, -5))]
+
+# de lado a la pared (a la derecha): carga en la cadera de atrás, gira y suelta
+DIBUJOS["lanz_rotacional"] = [
+    P3((-3, 110, 0), (-3, 94, 0), (-4, 54, 0), ((-5, 70, 17), (-22, 55, 16)), ((-23, 72, -9), (-30, 56, -1)),
+       ((15, 29, 3), (21, 4, 1)), ((-16, 28, 4), (-21, 4, 1)), lado=(0.8, 0, 0.6), cara=(-0.6, 0, 0.8),
+       pd1=(0.1, 0, 1), pd2=(-0.2, 0, 1), extra=[peso(74, 83, 9) + (8,), linea(172, 8, 172, 140)]),
+    P3((5, 110, 2), (3, 95, 0), (0, 56, 0), ((22, 78, -7), (40, 75, 0)), ((13, 77, 15), (33, 73, 15)),
+       ((13, 30, -1), (20, 4, 0)), ((-11, 29, 7), (-20, 7, 2)), lado=(0.66, 0, -0.75), cara=(0.75, 0, 0.66),
+       pd1=(0.7, 0, 0.7), pd2=(1, 0, 0.2), extra=[peso(150, 63, 9) + (7,), linea(172, 8, 172, 140)]),
+]
+
+# de puntillas: dónde apoya la punta de cada pie
+DIBUJOS["talon_una"][1]["punta"] = {1: (111, 134)}
+DIBUJOS["talon_casa"][1]["punta"] = {1: (111, 137.5)}
+DIBUJOS["puntas"][1]["punta"] = {1: (111, 137.5), -1: (119, 137.5)}
+
+
+def _paso(adelante):
+    """Camina con un bidón en cada mano: «adelante» es 1 o -1 según la pierna que va al frente."""
+    pies = {s: (((s * 7, 31, 9), (s * 8, 4, 16)) if s == adelante else ((s * 7, 30, -4), (s * 8, 7, -15))) for s in (1, -1)}
+    return P3((0, 112, 0), (0, 96, 0), (0, 56, 0), ((15, 72, 0), (18, 50, 1)), ((-15, 72, 0), (-18, 50, 1)),
+              pies[1], pies[-1], pd1=(0, 0, 1), pd2=(0, 0, 1), extra=[_bulto("bidon", 119, 98), _bulto("bidon", 81, 98)])
+
+
+DIBUJOS["paseo_bidones"] = [_paso(1), _paso(-1)]
+
 DIBUJOS["marcha"] = [
     P((100, 24), (100, 40), (100, 80), ((86, 60), (80, 78)), ((116, 58), (128, 48)), ((122, 86), (114, 114)), ((100, 108), (100, 138))),
     P((100, 24), (100, 40), (100, 80), ((116, 58), (128, 48)), ((86, 60), (80, 78)), ((100, 108), (100, 138)), ((122, 86), (114, 114))),
 ]
 
 
-# ---------------------------------------------------------------- manos
-# Muñeca y dedos no se entienden con el atleta 3D: se dibujan en plano, de cerca.
-PIEL, PIEL_SOMBRA, AMARILLO, OSCURO = (206, 148, 112), (170, 112, 82), (255, 205, 0), (10, 12, 20)
-
-
-def _lienzo():
-    w, h = 1280, 960
-    x, y = np.meshgrid(np.linspace(-1, 1, w), np.linspace(1, -1, h))
-    foco = np.exp(-((x * 1.1) ** 2 + (y - 0.15) ** 2) * 1.6)
-    img = np.array([0.055, 0.075, 0.12]) + foco[..., None] * np.array([0.10, 0.13, 0.20])
-    return Image.fromarray((img * 255).astype(np.uint8))
-
-
-def _palo(d, a, b, ancho, color):
-    d.line([a, b], fill=color, width=ancho)
-    for x, y in (a, b):
-        d.ellipse((x - ancho / 2, y - ancho / 2, x + ancho / 2, y + ancho / 2), fill=color)
-
-
-def _flecha(d, puntos):
-    (x1, y1), (x0, y0) = puntos[-1], puntos[-2]
-    u = np.array([x1 - x0, y1 - y0], dtype=float)
-    u /= np.linalg.norm(u) or 1
-    v = np.array([-u[1], u[0]])
-    punta = [tuple(np.array([x1, y1]) + u * 34), tuple(np.array([x1, y1]) + v * 24), tuple(np.array([x1, y1]) - v * 24)]
-    d.line(puntos, fill=OSCURO, width=24, joint="curve")
-    d.polygon(punta, fill=AMARILLO, outline=OSCURO, width=4)
-    d.line(puntos, fill=AMARILLO, width=13, joint="curve")
-
-
-def _letra(t):
-    try:
-        return ImageFont.truetype("arialbd.ttf", t)
-    except OSError:
-        return ImageFont.load_default(t)
-
-
-def _muneca(n, palma_arriba):
-    img = _lienzo()
-    d = ImageDraw.Draw(img)
-    d.rounded_rectangle((-40, 585, 735, 665), 24, fill=(153, 102, 52))          # mesa o muslo
-    d.rectangle((60, 665, 130, 960), fill=(108, 115, 133))
-    _palo(d, (130, 525), (700, 525), 116, PIEL)                                 # antebrazo
-    _palo(d, (30, 500), (190, 520), 150, (158, 230, 26))                        # manga
-    ang = np.radians(34 if n == 0 else -40)
-    u = np.array([np.cos(ang), np.sin(ang)])
-    abajo = np.array([-u[1], u[0]])                                             # perpendicular hacia abajo
-    muneca = np.array([700, 525.0])
-    fin = muneca + u * 190
-    lado = -1 if palma_arriba else 1
-    centro = fin + abajo * 62 * lado                                            # el peso va del lado de la palma
-    _palo(d, tuple(muneca), tuple(fin), 100, PIEL)
-    d.ellipse((*(centro - 72), *(centro + 72)), fill=(64, 191, 242), outline=OSCURO, width=5)
-    for k in (-48, 0, 48):                                                      # dedos que rodean el peso
-        a = fin + u * k
-        b = centro + abajo * 62 * lado + u * k * 0.55
-        _palo(d, tuple(a), tuple(b), 38, PIEL_SOMBRA)
-        _palo(d, tuple(a), tuple(a + (b - a) * 0.55), 38, PIEL)
-    _palo(d, tuple(muneca + u * 55), tuple(muneca + u * 165 + abajo * 46 * lado), 46, PIEL)  # pulgar
-    if n == 0:
-        arco = [tuple(muneca + 360 * np.array([np.cos(a), np.sin(a)])) for a in np.radians(np.linspace(30, -36, 30))]
-        _flecha(d, arco)
-    d.text((1240, 80), "PALMA ARRIBA" if palma_arriba else "PALMA ABAJO", fill=(255, 255, 255), font=_letra(54), anchor="rm")
-    return img
-
-
-def _dedos(n):
-    img = _lienzo()
-    d = ImageDraw.Draw(img)
-    _palo(d, (640, 1010), (640, 760), 190, PIEL)
-    d.rounded_rectangle((505, 560, 775, 830), 90, fill=PIEL)
-    giros = (0, 0, 0, 0) if n == 0 else (-21, -7, 8, 24)
-    puntos = []
-    for x, largo, giro in zip((543, 608, 674, 737), (270, 315, 300, 235), giros):
-        base = np.array([x, 610.0])
-        u = np.array([np.sin(np.radians(giro)), -np.cos(np.radians(giro))])
-        _palo(d, tuple(base), tuple(base + u * largo), 58, PIEL)
-        puntos.append(tuple(base + u * largo * 0.66))
-    base = np.array([535, 735.0])
-    giro = -34 if n == 0 else -74
-    u = np.array([np.sin(np.radians(giro)), -np.cos(np.radians(giro))])
-    _palo(d, tuple(base), tuple(base + u * 230), 68, PIEL)
-    puntos.insert(0, tuple(base + u * 160))
-    _palo(d, puntos[0], puntos[1], 22, (242, 51, 97))                           # elástico
-    for a, b in zip(puntos[1:], puntos[2:]):
-        _palo(d, a, b, 22, (242, 51, 97))
-    if n == 0:
-        _flecha(d, [(850, 420), (905, 395), (965, 385)])
-        _flecha(d, [(330, 500), (275, 525), (235, 575)])
-    return img
-
-
-MANOS = {
-    "muneca_flexion": lambda n: _muneca(n, True),
-    "muneca_extension": lambda n: _muneca(n, False),
-    "dedos_elastico": _dedos,
-}
-
-
-def manos(nombres, destino):
-    destino.mkdir(parents=True, exist_ok=True)
-    for nombre in nombres:
-        for n in (0, 1):
-            img = MANOS[nombre](n)
-            d = ImageDraw.Draw(img)
-            d.ellipse((28, 28, 124, 124), fill=(198, 255, 61))
-            d.text((76, 76), str(n + 1), fill=(10, 14, 23), font=_letra(66), anchor="mm")
-            img.resize((640, 480), Image.LANCZOS).save(destino / f"{nombre}_{n}.jpg", quality=84, optimize=True)
-        print(" ", nombre, flush=True)
-
-
 def dibujos(ejercicios):
     usados = list(dict.fromkeys(e["dibujo"] for e in ejercicios.values() if "dibujo" in e))
-    for nombre in [n for n in usados if n not in DIBUJOS and n not in MANOS]:
+    conocidos = [n for n in usados if n in DIBUJOS or n in render3d.PRIMEROS_PLANOS]
+    for nombre in [n for n in usados if n not in conocidos]:
         print(f"  AVISO: no hay dibujo definido para '{nombre}'")
-    manos([n for n in usados if n in MANOS], RAIZ / "img" / "dibujos")
-    render3d.generar(DIBUJOS, [n for n in usados if n in DIBUJOS], RAIZ / "img" / "dibujos")
+    render3d.generar(DIBUJOS, conocidos, RAIZ / "img" / "dibujos")
 
 
 def iconos():
