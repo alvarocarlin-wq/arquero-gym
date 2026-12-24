@@ -17,6 +17,8 @@
   <ul id="lista"></ul>
   <script type="module">
     import * as P from './js/plan.js';
+    import * as C from './js/cancha.js';
+    import { textoReporte } from './js/reporte.js';
     import { validarRespaldo, textoImportar, nombreRespaldo } from './js/vistas/ajustes.js';
     import { corregirSesion } from './js/vistas/historial.js';
     import { objetivos, comidaVista } from './js/vistas/comida.js';
@@ -27,7 +29,7 @@
     const LUNES = '2030-01-07';   // una semana futura, para que no dependa del día de hoy
 
     const estado = ({ perfil = {}, cuerpo = null, lugar = 'gym', sesiones = [], gym = [0, 2, 4] } = {}) => ({
-      prog, nutricion, semanas: {}, sesiones, saltos: [], comida: {}, diario: {}, comidaPerfil: cuerpo,
+      prog, nutricion, semanas: {}, sesiones, saltos: [], cancha: [], comida: {}, diario: {}, comidaPerfil: cuerpo,
       ajustes: { fechaInicio: LUNES, diasGym: gym, diasCancha: [1, 3], partido: 6, minutos: 60, lugar, perfil: { edad: 25, nivel: 'principiante', lesiones: [], ...perfil } }
     });
     // Una sesión pasada con un solo ejercicio, todas las series iguales.
@@ -40,6 +42,7 @@
       app: 'arquero-gym', version: 1, exportado: '2026-12-23T12:00:00.000Z',
       datos: { kv: [{ k: 'ajustes', v: { fechaInicio: LUNES, diasGym: [0], perfil: { nombre, lesiones: [] } } }], semanas: [], sesiones, saltos: [] }
     });
+    const registro = (cambios = {}) => ({ id: 1, fecha: LUNES, partido: false, minutos: 90, esfuerzo: 7, costo: 'nada', dolor: [], cabeza: false, goles: null, atajadas: null, ...cambios });
     const exigir = (ok, detalle = '') => { if (!ok) throw new Error(detalle || 'no se cumple'); };
     const igual = (a, b) => exigir(a === b, `se esperaba ${b} y salió ${a}`);
 
@@ -155,6 +158,83 @@
         const sesiones = ['G', 'H'].map(k => ({ sesion: k, lunes: LUNES, fecha: LUNES, avance: 1, ejercicios: [] }));
         const dia = P.planSemana(estado({ sesiones }), LUNES).dias[0];
         exigir(dia.hechas.length === 0 && ['A', 'B', 'C'].includes(dia.sesion));
+      },
+      'Cancha: la carga de ayer es alta desde 600, sumando el día': () => {
+        const est = estado();
+        est.cancha = [registro({ minutos: 90, esfuerzo: 6 })];
+        igual(C.cargaAyer(est, P.sumar(LUNES, 1)), 0);
+        est.cancha.push(registro({ id: 2, minutos: 20, esfuerzo: 5 }));
+        igual(C.cargaAyer(est, P.sumar(LUNES, 1)), 640);
+        igual(C.cargaAyer(est, P.sumar(LUNES, 2)), 0);
+      },
+      'Cancha: una serie menos no toca el calentamiento ni la movilidad': () => {
+        const antes = P.construirSesion(estado(), 'A', LUNES, LUNES);
+        P.unaSerieMenos(antes).forEach((p, i) => igual(p.series, ['calentamiento', 'movilidad'].includes(p.tipo) ? antes[i].series : Math.max(1, antes[i].series - 1)));
+      },
+      'Cancha: el mismo error dos veces sugiere ejercicio hasta hacer «Manos y pared»': () => {
+        const est = estado();
+        est.cancha = [registro({ id: 10, costo: 'manos' })];
+        igual(C.errorRepetido(est, LUNES), null);
+        est.cancha.push(registro({ id: 20, costo: 'manos' }));
+        igual(C.errorRepetido(est, LUNES), 'manos');
+        est.sesiones = [{ sesion: 'G', inicio: 30 }];
+        igual(C.errorRepetido(est, LUNES), null);
+        est.sesiones = [];
+        est.cancha.push(registro({ id: 40, costo: 'voz' }));
+        igual(C.errorRepetido(est, LUNES), null);
+      },
+      'Cancha: el dolor queda pendiente hasta la siguiente sesión que lo pregunta': () => {
+        const est = estado();
+        est.cancha = [registro({ id: 10, dolor: ['rodilla'] })];
+        igual(C.dolorPendiente(est, LUNES).zonas.join(), 'rodilla');
+        est.sesiones = [{ sesion: 'R', inicio: 20 }];
+        exigir(C.dolorPendiente(est, LUNES), 'la recuperación no pregunta');
+        est.sesiones = [{ sesion: 'A', inicio: 20 }];
+        igual(C.dolorPendiente(est, LUNES), null);
+        est.sesiones = [];
+        igual(C.dolorPendiente(est, P.sumar(LUNES, 8)), null);
+      },
+      'Cancha: minutos por semana y texto para el reporte': () => {
+        const est = estado();
+        est.cancha = [registro({ partido: true, goles: 2, atajadas: 5, costo: 'pies', dolor: ['rodilla'] }), registro({ id: 2, fecha: P.sumar(LUNES, 14), minutos: 60 })];
+        igual(C.minutosPorSemana(est, P.sumar(LUNES, 14)).map(s => s.minutos).join(), '90,0,60');
+        igual(C.describir(prog, est.cancha[0]), 'Partido · 90 min a 7 · costó: pies · goles: 2 · atajadas: 5 · dolor: rodilla');
+        const hoy = P.hoy();
+        est.cancha = [registro({ fecha: hoy, cabeza: true })];
+        est.ajustes.golpe = hoy;
+        const texto = textoReporte(est, 7);
+        exigir(texto.includes('CANCHA Y PARTIDOS (90 min)') && texto.includes('falta la autorización médica'), texto);
+      },
+      'Cancha: los registros viajan en el respaldo': () => {
+        const r = respaldo('Ana');
+        r.datos.kv.push({ k: 'cancha-1', v: registro() });
+        exigir(validarRespaldo(r));
+        r.datos.kv.push({ k: 'cancha-2', v: { fecha: LUNES } });
+        exigir(!validarRespaldo(r), 'acepta un registro roto');
+      },
+      'Lados: con más de 10 % la sesión C suma una serie al lado corto': () => {
+        const salto = (tipo, valor) => ({ id: valor, fecha: LUNES, tipo, valor });
+        const est = estado();
+        const lateral = (s = 0) => P.construirSesion(est, 'C', P.sumar(LUNES, s * 7), P.sumar(LUNES, s * 7)).find(p => p.id === 'salto_lateral');
+        const base = lateral().series;
+        est.saltos = [salto('lateral_izq', 190), salto('lateral_der', 200)];
+        exigir(lateral().series === base && !lateral().ladoDebil, '5 %');
+        est.saltos = [salto('lateral_izq', 170), salto('lateral_der', 200)];
+        exigir(lateral().series === base + 1 && lateral().ladoDebil === 'izquierda', '15 %');
+        exigir(!lateral(3).ladoDebil, 'en descarga no');
+        const menos = P.unaSerieMenos([lateral()])[0];
+        exigir(menos.series === base - 1 && !menos.ladoDebil, 'aligerada: sin extra y una menos');
+      },
+      'Semana: las piernas pesadas evitan el día de cancha si hay otro libre': () => {
+        const dia = (gym, cancha) => {
+          const est = estado({ gym });
+          est.ajustes.diasCancha = cancha;
+          return P.planSemana(est, LUNES).dias.findIndex(d => d.sesion === 'A');
+        };
+        igual(dia([0, 1, 3], [0]), 1);
+        igual(dia([0, 2, 3], [0, 2]), 3);
+        exigir([0, 2].includes(dia([0, 2, 4], [0, 2])), 'el viernes, a dos días del partido, no admite piernas pesadas');
+        exigir(dia([0, 2], [0, 2]) >= 0, 'si todos son de cancha, igual se programa');
       },
       'Ilustraciones: cada ejercicio tiene sus dos imágenes': async () => {
         const rutas = Object.values(prog.ejercicios).flatMap(e => [0, 1].map(n => e.foto ? `img/ejercicios/${e.foto}_${n}.jpg` : `img/dibujos/${e.dibujo}_${n}.jpg`));

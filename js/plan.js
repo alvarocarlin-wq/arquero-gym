@@ -108,6 +108,9 @@ export function planSemana(estado, lunes, supuestas = []) {
   const atraso = k => Math.min(4, ...[...estado.sesiones, ...supuestas].filter(s => s.sesion === k && cuenta(s) && s.lunes < lunes)
     .map(s => Math.round((fecha(lunes) - fecha(s.lunes)) / 6048e5)));
 
+  // Las piernas pesadas (A) se alejan de la cancha cuando queda otro día libre donde quepan.
+  const sinCancha = libres.some(d => !d.cancha && permitidas(d).includes('A'));
+
   // Prueba todas las combinaciones y se queda con la mejor.
   let mejor = { puntos: -1, plan: [] };
   (function probar(i, plan, usadas, puntos) {
@@ -116,7 +119,7 @@ export function planSemana(estado, lunes, supuestas = []) {
     for (const k of [...permitidas(d), null]) {
       if (k && k !== 'M' && (!faltan.includes(k) || usadas.has(k))) continue;
       let p = 0;
-      if (k && k !== 'M') p = 100 + atraso(k) * 20 + (k === 'A' ? Math.min(d.hasta, 7) * 3 - i : k === 'C' ? -Math.abs(i - 2) : -Math.abs(i - 1));
+      if (k && k !== 'M') p = 100 + atraso(k) * 20 + (k === 'A' ? Math.min(d.hasta, 7) * 3 - i - (sinCancha && d.cancha ? 40 : 0) : k === 'C' ? -Math.abs(i - 2) : -Math.abs(i - 1));
       else if (k === 'M') p = 1;
       if (k && k !== 'M') usadas.add(k);
       plan[i] = k;
@@ -133,6 +136,16 @@ export function planSemana(estado, lunes, supuestas = []) {
 const medio = v => Math.round(v * 2) / 2;
 
 export const perfilEdad = (prog, edad) => prog.edades.find(e => edad <= e.hasta) || prog.edades[prog.edades.length - 1];
+
+// Compara el último salto lateral de cada lado. Sobre 10 % se refuerza el corto (regla práctica).
+export function compararLados(saltos) {
+  const ultimo = tipo => saltos.filter(s => s.tipo === tipo).sort((a, b) => a.fecha.localeCompare(b.fecha) || a.id - b.id).pop();
+  const izq = ultimo('lateral_izq'), der = ultimo('lateral_der');
+  if (!izq || !der) return null;
+  const a = izq.valor ?? izq.cm, b = der.valor ?? der.cm;
+  const dif = Math.round(Math.abs(a - b) / Math.max(a, b) * 100);
+  return { izq: a, der: b, dif, lado: dif > 10 ? (a < b ? 'izquierda' : 'derecha') : null };
+}
 
 // Arma la lista de ejercicios de una sesión con series, repeticiones y esfuerzo ajustados.
 export const enCasa = lugar => lugar === 'casa' || lugar === 'mochila';
@@ -218,7 +231,10 @@ export function construirSesion(estado, clave, lunes, f, lugar = estado.ajustes.
   if (primero) primero.aproxima = true;
   // En pretemporada se permiten 15 minutos más.
   const limite = sesion.extra ? 0 : estado.ajustes.minutos ?? 60;
-  return recortar(pasos, limite && limite + (pre ? 15 : 0));
+  const listos = recortar(pasos, limite && limite + (pre ? 15 : 0));
+  // El lado que salta menos hace una serie más, salvo en descarga o la víspera. Va después del recorte.
+  const lado = clave === 'C' && !semana.descarga && !vispera && compararLados(estado.saltos)?.lado;
+  return lado ? listos.map(p => p.id === 'salto_lateral' ? { ...p, series: p.series + 1, ladoDebil: lado } : p) : listos;
 }
 
 // Control de bienestar: cada respuesta vale 0 (bien), 1 (regular) o 2 (mal).
@@ -236,6 +252,13 @@ export function vetado(estado, id, bienestar) {
   return !!(bienestar?.dolor && prog.ejercicios[id]?.evitarConDolor);
 }
 
+// Una serie menos, sin tocar calentamiento ni movilidad. La serie extra del lado corto se quita primero.
+export const unaSerieMenos = pasos => pasos.map(p => {
+  if (p.tipo === 'calentamiento' || p.tipo === 'movilidad') return p;
+  const { ladoDebil, ...resto } = p;
+  return { ...resto, series: Math.max(1, p.series - (ladoDebil ? 2 : 1)) };
+});
+
 export function aplicarBienestar(pasos, b, prog) {
   const { aligerar, sinSaltos } = evaluarBienestar(b);
   return pasos
@@ -243,7 +266,7 @@ export function aplicarBienestar(pasos, b, prog) {
     .map(p => sinSaltos && p.id === 'jumping_jacks' ? { ...p, id: 'marcha' } : p)
     .filter(p => !(sinSaltos && (p.tipo === 'salto' || prog?.ejercicios[p.id]?.evitarConDolor)))
     .map(p => !aligerar || p.tipo === 'calentamiento' || p.tipo === 'movilidad' ? p
-      : { ...p, series: Math.max(1, p.series - 1), rpe: Math.max(3, p.rpe - 1) });
+      : { ...unaSerieMenos([p])[0], rpe: Math.max(3, p.rpe - 1) });
 }
 
 // Historial de un ejercicio, del más antiguo al más nuevo.

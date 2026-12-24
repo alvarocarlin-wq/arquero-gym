@@ -76,7 +76,7 @@ La app lo marca como "Ilustración referencial".
 
 La app abre desde la copia guardada en el teléfono, sin esperar a la red.
 
-- **Código, estilos o imágenes:** sube el número de `CACHE` en `sw.js` (por ejemplo `arquero-gym-v16` → `v17`).
+- **Código, estilos o imágenes:** sube el número de `CACHE` en `sw.js` (por ejemplo `arquero-gym-v17` → `v18`).
   Sin eso, los teléfonos siguen con la versión anterior. Al detectarla, la app ofrece **Actualizar**.
 - **`data/programa.json` y `data/nutricion.json`:** se renuevan solos; el cambio se ve al abrir la app por segunda vez.
   Un archivo con un error de escritura no reemplaza la copia que ya funciona.
@@ -110,6 +110,18 @@ Si la app muestra "No se pudo abrir la app", casi siempre es una coma o comilla 
 - **Con mochila** usa los reemplazos de `mochila` y, para el resto, los de `casa`.
 - La sesión C comienza con **arranques a la señal** (en casa, **reacción a señales**: flechas al azar con sonido).
 - En cada ejercicio se puede guardar **un video propio** (hasta 60 MB). Queda solo en ese teléfono y **no se incluye en el respaldo**.
+
+## Cancha, partidos y lados
+
+- **Anotar** (en Hoy o en Progreso): minutos, esfuerzo, lo que más costó, dolor y golpes en la cabeza; en partido, goles y atajadas. Se borra desde Progreso.
+- **Carga alta** (minutos × esfuerzo de un día desde 600, `CARGA_ALTA` en `js/cancha.js`): al día siguiente propone una serie menos en el gimnasio.
+- **Dolor:** llega marcado a la siguiente sesión, donde se confirma o se quita.
+- **Golpe en la cabeza:** no se puede empezar ninguna sesión hasta confirmar la autorización médica.
+- **Mismo error dos veces** (manos, pies o salida): sugiere un ejercicio contra la pared.
+- **Salto lateral:** si un lado salta más de 10 % menos, la sesión C agrega una serie hacia ese lado (no en descarga ni la víspera).
+- **Días de cancha:** la sesión A se programa en otro día de gimnasio cuando hay uno donde quepa.
+
+Los umbrales son reglas prácticas, no límites médicos.
 
 ## Duración y sesiones parciales
 
@@ -164,7 +176,7 @@ En iPhone instala primero y registra tus datos desde el ícono: Safari y la app 
 index.html, manifest.webmanifest, sw.js
 css/          estilos
 pruebas.html  revisión automática en el navegador
-js/           app.js, plan.js (reglas), db.js (datos), ui.js, vistas/
+js/           app.js, plan.js (reglas), cancha.js, db.js (datos), ui.js, vistas/
 data/         programa.json
 img/          fotos y dibujos
 icons/        íconos

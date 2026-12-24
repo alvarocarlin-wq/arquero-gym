@@ -1,5 +1,6 @@
 import * as db from '../db.js';
 import * as P from '../plan.js';
+import * as C from '../cancha.js';
 import { bloqueVideo } from '../video.js';
 import { h, rutas, animacion, dialogo, confirmar, aviso, sonar, vibrar, num, prepararAudio } from '../ui.js';
 
@@ -103,6 +104,11 @@ function senales(estado, veces, arranque) {
 // ------------------------------------------------------------ inicio de sesión
 export async function empezar(estado, clave, lunes = P.lunesDe(P.hoy())) {
   prepararAudio();
+  if (estado.ajustes.golpe) {
+    dialogo('No entrenes ni juegues', h('p', {}, C.TEXTO_GOLPE), [{ texto: 'Entendido', clase: 'pri' }]);
+    location.hash = 'hoy';
+    return;
+  }
   if (!estado.ajustes.perfil.edad) {
     aviso('Primero indica la edad del arquero.');
     location.hash = 'hoy';
@@ -118,35 +124,56 @@ export async function empezar(estado, clave, lunes = P.lunesDe(P.hoy())) {
   if (!extra && hasta === 0 && !await confirmar('Hoy es día de partido', '¿Seguro que quieres entrenar en el gimnasio?', 'Entrenar igual')) return;
   if (hasta === 1 && (clave === 'A' || clave === 'C') &&
       !await confirmar('Mañana hay partido', 'Esta sesión carga las piernas. Se recomienda la sesión B o descansar.', 'Hacerla igual')) return;
-  const bienestar = clave === 'R' ? null : await preguntarBienestar(estado.prog);
+  // El dolor anotado en la cancha llega marcado. La recuperación no pregunta, pero igual lo respeta.
+  const pendiente = C.dolorPendiente(estado, f);
+  const bienestar = clave === 'R' ? (pendiente && { dolor: true, zonas: pendiente.zonas }) : await preguntarBienestar(estado.prog, pendiente);
   if (bienestar === false) return;
   if (bienestar?.zonas?.includes('cabeza')) {
-    dialogo('Hoy no entrenes ni juegues', h('p', {}, 'Un golpe en la cabeza lo tiene que revisar un médico antes de volver, aunque te sientas bien. Avisa a tu entrenador y a un adulto de confianza.'), [{ texto: 'Entendido', clase: 'pri' }]);
+    await C.anotarGolpe(estado, f);
+    dialogo('Hoy no entrenes ni juegues', h('p', {}, C.TEXTO_GOLPE), [{ texto: 'Entendido', clase: 'pri' }]);
+    if (location.hash === '#hoy') estado.pintar(); else location.hash = 'hoy';
     return;
   }
-  const pasos = P.aplicarBienestar(P.construirSesion(estado, clave, lunes, f, undefined, bienestar?.zonas), bienestar, estado.prog);
+  // Tras una carga alta en la cancha se propone una serie menos; si ya llega aligerada, no se vuelve a quitar.
+  const carga = !extra && C.cargaAyer(estado, f);
+  const porCarga = carga && !P.evaluarBienestar(bienestar).aligerar ? await ofrecerAligerar(carga) : false;
+  if (porCarga === null) return;
+  let pasos = P.aplicarBienestar(P.construirSesion(estado, clave, lunes, f, undefined, bienestar?.zonas), bienestar, estado.prog);
+  if (porCarga) pasos = P.unaSerieMenos(pasos);
   if (!pasos.length) return aviso('Con esas molestias no queda nada de esta sesión. Descansa y consulta a un profesional.');
   quitarReloj(estado);
   const info = P.infoSemana(estado, lunes);
   estado.activa = {
     lugar: estado.ajustes.lugar || 'gym', sesion: clave, lunes, fecha: f, inicio: Date.now(), ciclo: info.ciclo, n: info.n,
     descarga: !!estado.prog.semanas[info.n - 1].descarga, idx: 0,
-    bienestar, aligerada: P.evaluarBienestar(bienestar).aligerar,
+    bienestar, aligerada: porCarga || P.evaluarBienestar(bienestar).aligerar, porCarga,
     pasos
   };
   await estado.guardarActiva();
   if (location.hash === '#hoy') estado.pintar(); else location.hash = 'hoy';
 }
 
+// true: una serie menos; false: completa; null: se cerró la ventana.
+function ofrecerAligerar(carga) {
+  return new Promise(ok => {
+    let respuesta = null;
+    dialogo('Ayer hubo carga alta', h('p', {}, `Tu cancha de ayer sumó ${carga} (minutos × esfuerzo). ¿Hacer hoy una serie menos en cada ejercicio?`), [
+      { texto: 'Completa', accion: () => { respuesta = false; } },
+      { texto: 'Una serie menos', clase: 'pri', accion: () => { respuesta = true; } }
+    ], () => ok(respuesta));
+  });
+}
+
 // Devuelve las respuestas, null si se omite o false si se cierra la ventana.
-function preguntarBienestar(prog) {
+// «pendiente» es el dolor anotado en la cancha: llega marcado y se puede quitar.
+function preguntarBienestar(prog, pendiente) {
   const preguntas = [
     ['sueno', '¿Cómo dormiste?', ['Bien', 'Regular', 'Mal']],
     ['cansancio', '¿Cuánto cansancio tienes?', ['Poco', 'Algo', 'Mucho']],
     ['musculos', '¿Dolor muscular?', ['Nada', 'Algo', 'Mucho']],
     ['dolor', '¿Dolor en alguna articulación?', ['No', 'Sí']]
   ];
-  const r = {}, zonas = new Set();
+  const r = pendiente ? { dolor: true } : {}, zonas = new Set(pendiente?.zonas);
   return new Promise(ok => {
     let resultado = false, cerrar;
     const listo = h('button', { class: 'pri', type: 'button', disabled: true,
@@ -154,16 +181,17 @@ function preguntarBienestar(prog) {
     const revisar = () => { listo.disabled = Object.keys(r).length < preguntas.length || (r.dolor && !zonas.size); };
     const marcar = (boton, si) => { boton.className = si ? 'pri' : 'sec'; boton.setAttribute('aria-pressed', String(si)); };
     const lugares = [...Object.entries(prog.lesiones).map(([k, l]) => [k, l.nombre]), ['cabeza', 'Golpe en la cabeza'], ['otra', 'Otra']];
-    const donde = h('fieldset', { class: 'respuestas', hidden: true }, h('legend', {}, '¿Dónde? Puedes marcar varias'),
-      lugares.map(([k, t]) => h('button', { type: 'button', class: 'sec', 'aria-pressed': 'false', onclick: e => {
+    const donde = h('fieldset', { class: 'respuestas', hidden: !r.dolor }, h('legend', {}, '¿Dónde? Puedes marcar varias'),
+      lugares.map(([k, t]) => h('button', { type: 'button', class: zonas.has(k) ? 'pri' : 'sec', 'aria-pressed': String(zonas.has(k)), onclick: e => {
         const si = !zonas.has(k);
         if (si) zonas.add(k); else zonas.delete(k);
         marcar(e.currentTarget, si);
         revisar();
       } }, t)));
     const cuerpo = preguntas.map(([k, texto, opciones]) => {
+      const marcada = i => k === 'dolor' && r.dolor === true && i === 1;
       const fila = h('fieldset', { class: 'respuestas' }, h('legend', {}, texto), opciones.map((t, i) => h('button', {
-        type: 'button', class: 'sec', 'aria-pressed': 'false', onclick: e => {
+        type: 'button', class: marcada(i) ? 'pri' : 'sec', 'aria-pressed': String(marcada(i)), onclick: e => {
           r[k] = k === 'dolor' ? i === 1 : i;
           for (const b of fila.querySelectorAll('button')) marcar(b, b === e.currentTarget);
           if (k === 'dolor') donde.hidden = !r.dolor;
@@ -171,13 +199,16 @@ function preguntarBienestar(prog) {
         } }, t)));
       return fila;
     });
-    cerrar = dialogo('¿Cómo estás hoy?', [...cuerpo, donde, listo,
-      h('button', { class: 'enlace', type: 'button', onclick: () => { resultado = null; cerrar(); } }, 'Omitir')], [], () => ok(resultado));
+    const nota = pendiente && h('p', { class: 'tarjeta atencion' }, `Anotaste dolor el ${P.corta(pendiente.fecha)}. Confírmalo o márcalo como «No».`);
+    cerrar = dialogo('¿Cómo estás hoy?', [nota, ...cuerpo, donde, listo,
+      // Omitir no borra un dolor marcado.
+      h('button', { class: 'enlace', type: 'button', onclick: () => { resultado = r.dolor ? { dolor: true, zonas: [...zonas] } : null; cerrar(); } }, 'Omitir')], [], () => ok(resultado));
   });
 }
 
 // ------------------------------------------------------------ pantalla Hoy
 export function hoyVista(estado) {
+  if (estado.ajustes.golpe) return paradaPorGolpe(estado);
   if (estado.activa && olvidada(estado.activa)) {
     if (estado.activa.pasos.some(p => p.hechas.length)) return sesionPendiente(estado);
     // Sin series anotadas no hay nada que perder.
@@ -252,12 +283,62 @@ export function hoyVista(estado) {
       prox && h('p', {}, `Próxima: ${prox.nombre} ${P.corta(prox.fecha)}, ${estado.prog.sesiones[prox.sesion].nombre}.`)));
   }
 
+  salida.push(...tarjetasCancha(estado, dia, f));
   const arquero = trabajoArquero(estado, dia, lunes, f);
   if (arquero) salida.push(arquero);
 
   salida.push(...avisos, h('h2', {}, 'Elegir otra sesión'), h('div', { class: 'rejilla' },
     Object.entries(estado.prog.sesiones).map(([k, s]) => h('button', { class: 'sec', type: 'button', onclick: () => empezar(estado, k) },
       h('b', {}, k), `${s.nombre}${P.hecha(estado, lunes, k) ? ' ✔' : ''}`))));
+  return salida;
+}
+
+// Golpe en la cabeza: nada se puede empezar hasta que se confirme la autorización.
+function paradaPorGolpe(estado) {
+  quitarReloj(estado);
+  const liberar = async (titulo, texto, si) => {
+    if (!await confirmar(titulo, texto, si)) return;
+    estado.ajustes.golpe = null;
+    await estado.guardarAjustes();
+    estado.pintar();
+  };
+  return [
+    h('header', { class: 'cabecera' }, h('h1', {}, 'Hoy'), h('p', {}, fechaLarga(P.hoy()))),
+    h('div', { class: 'tarjeta atencion' },
+      h('h2', {}, 'No entrenes ni juegues'),
+      h('p', {}, `Se anotó un golpe en la cabeza el ${P.corta(estado.ajustes.golpe)}.`),
+      h('p', {}, C.TEXTO_GOLPE),
+      h('button', { class: 'pri', type: 'button', onclick: () => liberar('Autorización médica', '¿Te revisó un médico y te autorizó a volver?', 'Sí, me autorizó') }, 'Un médico me autorizó a volver'),
+      h('button', { class: 'enlace', type: 'button', onclick: () => liberar('Marcado por error', '¿Seguro que no hubo ningún golpe en la cabeza?', 'No hubo golpe') }, 'Lo marqué por error'),
+      estado.activa && h('button', { class: 'enlace peligro', type: 'button', onclick: () => descartar(estado) }, 'Descartar la sesión abierta'))
+  ];
+}
+
+// Anotar la cancha, y el ejercicio que conviene si un error se repite.
+function tarjetasCancha(estado, dia, f) {
+  const partido = P.distancias(estado, f).hasta === 0;
+  const deHoy = estado.cancha.filter(c => c.fecha === f);
+  const boton = (clase, texto) => h('button', { class: clase, type: 'button', onclick: () => C.anotarCancha(estado, partido) }, texto);
+  const salida = [
+    deHoy.length ? h('div', { class: 'tarjeta' }, h('h2', {}, '✔ Cancha anotada'), deHoy.map(c => h('p', {}, C.describir(estado.prog, c))), boton('enlace', 'Anotar otra'))
+      : dia.cancha || partido ? h('div', { class: 'tarjeta' }, h('h2', {}, partido ? 'Después del partido' : 'Después de la cancha'),
+        h('p', {}, 'Anótalo en 30 segundos: con eso la app ajusta lo que viene.'), boton('pri', 'Anotar'))
+        : boton('sec', '+ Anotar cancha o partido')
+  ];
+  const costo = !partido && C.errorRepetido(estado, f);
+  const id = costo && C.EJERCICIO_DE[costo];
+  const lunes = P.lunesDe(f);
+  // Si una lesión quitó ese ejercicio, no se sugiere.
+  if (id && P.construirSesion(estado, 'G', lunes, f).some(p => p.id === id)) {
+    const nombre = estado.prog.ejercicios[id].nombre;
+    salida.push(h('div', { class: 'tarjeta atencion' },
+      h('p', {}, {
+        manos: `Dos veces seguidas te costaron las manos. Prueba «${nombre}» y el resto de «Manos y pared».`,
+        pies: `Dos veces seguidas te costaron los pies. Prueba «${nombre}».`,
+        salida: `Dos veces seguidas te costó la salida. En «${nombre}», lanza alto contra la pared y atrápalo arriba. Las salidas con rival, con un entrenador.`
+      }[costo]),
+      h('button', { class: 'sec', type: 'button', onclick: () => empezar(estado, 'G', lunes) }, 'Hacer «Manos y pared»')));
+  }
   return salida;
 }
 
@@ -319,6 +400,7 @@ function tarjetaSesion(estado, clave, lunes, f) {
       h('h2', {}, s.nombre),
       h('p', { class: 'resumen' }, `${pasos.length} ejercicios · ${series} series · unos ${P.minutos(pasos)} min`)),
     h('div', { class: 'contenido' },
+      C.cargaAyer(estado, f) > 0 && h('p', { class: 'indicacion' }, 'Ayer la carga en cancha fue alta: al empezar te propondré una serie menos.'),
       h('button', { class: 'pri grande', type: 'button', onclick: () => empezar(estado, clave, lunes) }, 'Empezar sesión'),
       h('ol', { class: 'lista-pasos' }, propios.map(p =>
         h('li', {}, `${estado.prog.ejercicios[p.id].nombre} · ${p.series} × ${p.reps}${p.unidad === 'reps' ? '' : ' ' + p.unidad}`)))));
@@ -445,6 +527,7 @@ function sesionVista(estado) {
     delete paso.elegido;
     delete paso.lento;
     delete paso.aterrizaje;
+    if (paso.ladoDebil) { paso.series -= 1; delete paso.ladoDebil; }
     guardar();
     estado.pintar();
   };
@@ -455,7 +538,7 @@ function sesionVista(estado) {
     h('header', { class: 'cabecera sesion' },
       h('p', {}, `Sesión ${a.sesion} · ${paso.bloque} · ${a.idx + 1} de ${total}${a.fecha === P.hoy() ? '' : ` · del ${P.corta(a.fecha)}`}`),
       h('progress', { max: total, value: a.pasos.filter(p => p.hechas.length >= p.series).length, 'aria-label': 'Avance de la sesión' })),
-    a.aligerada && h('p', { class: 'tarjeta atencion' }, 'Sesión aligerada según cómo llegas hoy: menos series y menor esfuerzo.'),
+    a.aligerada && h('p', { class: 'tarjeta atencion' }, a.porCarga ? 'Sesión con una serie menos: ayer la carga en cancha fue alta.' : 'Sesión aligerada según cómo llegas hoy: menos series y menor esfuerzo.'),
     a.bienestar?.dolor && h('p', { class: 'tarjeta atencion' }, textoDolor(estado.prog, a.bienestar)),
     estado.prog.sesiones[a.sesion].nota && h('p', { class: 'nota' }, estado.prog.sesiones[a.sesion].nota),
     h('h1', { class: 'nombre-ej' }, ej.nombre),
@@ -470,6 +553,7 @@ function sesionVista(estado) {
       ? `Esfuerzo ${num(paso.rpe)} de 10: termina cada serie pudiendo hacer unas ${Math.round(10 - paso.rpe)} repeticiones más.`
       : `Esfuerzo de 1 a 10: 1 es muy suave y 10 es el máximo.`)),
     porSemana && h('p', { class: 'indicacion' }, porSemana),
+    paso.ladoDebil && h('p', { class: 'indicacion' }, `La última serie es solo hacia la ${paso.ladoDebil}: en tu test saltas menos hacia ese lado.`),
     paso.lento && h('p', { class: 'indicacion' }, 'Sin peso: baja en 3 segundos en cada repetición.'),
     paso.aterrizaje && h('p', { class: 'indicacion' }, paso.aterrizaje === 'encadena'
       ? 'Al caer, vuelve a saltar sin pausa. En el último, quédate quieto.'

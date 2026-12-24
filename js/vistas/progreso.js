@@ -3,6 +3,7 @@ import * as P from '../plan.js';
 import { h, aviso, confirmar, num } from '../ui.js';
 import { abrirReporte } from '../reporte.js';
 import { historialSesiones } from './historial.js';
+import { seccionCancha } from '../cancha.js';
 
 let elegido = null, testElegido = 'vertical';
 
@@ -23,6 +24,7 @@ export function progresoVista(estado) {
     tests.map(t => h('option', { value: t.id }, t.nombre)));
   selTest.value = test.id;
   const valor = h('input', { type: 'number', min: test.min, max: test.max, step: 'any', inputmode: 'decimal', id: 'test-valor' });
+  const lados = P.compararLados(estado.saltos);
   const dia = h('input', { type: 'date', value: P.hoy(), max: P.hoy(), id: 'test-fecha' });
   const form = h('form', { onsubmit: async e => {
     e.preventDefault();
@@ -48,6 +50,7 @@ export function progresoVista(estado) {
     h('button', { class: 'pri', type: 'button', onclick: () => abrirReporte(estado) }, 'Enviar reporte al entrenador'),
     antesYAhora(estado),
     logros(estado),
+    seccionCancha(estado),
     h('section', { class: 'tarjeta' }, h('h2', {}, 'Peso por ejercicio (kg)'),
       ids.length ? [selector, grafico(pesos, 'kg'), tabla(pesos, 'kg')] : h('p', {}, 'Cuando guardes una sesión con pesos, aquí verás tu avance.')),
     historialSesiones(estado),
@@ -55,6 +58,9 @@ export function progresoVista(estado) {
       test.menorEsMejor && h('p', { class: 'nota' }, 'En este test, un número menor es mejor.'),
       medidas.length ? grafico(medidas, test.unidad) : h('p', {}, 'Aún no hay mediciones.'),
       h('details', {}, h('summary', {}, 'Cómo medirlo'), h('p', {}, test.como)),
+      lados && h('p', { class: lados.lado ? 'indicacion' : 'nota' },
+        `Salto lateral: izquierda ${num(lados.izq)} cm, derecha ${num(lados.der)} cm (diferencia ${lados.dif} %). ` +
+        (lados.lado ? `La sesión C agrega una serie hacia la ${lados.lado}.` : 'Los dos lados van parejos.')),
       form,
       medidas.length > 0 && h('ul', { class: 'registros' }, [...medidas].reverse().map(s => h('li', {},
         h('span', {}, `${P.corta(s.fecha)} · ${num(s.v)} ${test.unidad}`),

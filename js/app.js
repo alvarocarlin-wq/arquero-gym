@@ -7,6 +7,7 @@ import { progresoVista } from './vistas/progreso.js';
 import { ajustesVista } from './vistas/ajustes.js';
 import { comidaVista } from './vistas/comida.js';
 import { diarioVista } from './vistas/diario.js';
+import { ordenados } from './cancha.js';
 import { h, pantallaEncendida } from './ui.js';
 
 const VISTAS = { hoy: hoyVista, programa: programaVista, ejercicios: ejerciciosVista, progreso: progresoVista, comida: comidaVista, ajustes: ajustesVista, diario: diarioVista };
@@ -18,7 +19,7 @@ export const ajustesIniciales = () => ({
 });
 
 const estado = {
-  prog: null, nutricion: null, comida: {}, comidaPerfil: null, diario: {}, ajustes: null, semanas: {}, sesiones: [], saltos: [], activa: null,
+  prog: null, nutricion: null, comida: {}, comidaPerfil: null, diario: {}, ajustes: null, semanas: {}, sesiones: [], saltos: [], cancha: [], activa: null,
 
   async cargar() {
     const kv = Object.fromEntries((await db.todos('kv')).map(r => [r.k, r.v]));
@@ -32,6 +33,7 @@ const estado = {
     this.semanas = Object.fromEntries((await db.todos('semanas')).map(s => [s.lunes, s]));
     this.sesiones = await db.todos('sesiones');
     this.saltos = (await db.todos('saltos')).sort((a, b) => a.fecha.localeCompare(b.fecha));
+    this.cancha = ordenados(Object.entries(kv).filter(([k]) => k.startsWith('cancha-')).map(([, v]) => v));
     this.aplicarTema();
   },
   guardarAjustes() { return db.guardar('kv', { k: 'ajustes', v: this.ajustes }); },

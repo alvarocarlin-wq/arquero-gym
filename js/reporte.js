@@ -1,5 +1,6 @@
 // Reporte en texto para enviar por correo o mensajería. No usa servidor.
 import * as P from './plan.js';
+import { describir } from './cancha.js';
 import { h, dialogo, aviso, num } from './ui.js';
 
 export function textoReporte(estado, dias) {
@@ -11,6 +12,7 @@ export function textoReporte(estado, dias) {
     `Del ${P.corta(desde)} al ${P.corta(hasta)}`,
     `Edad: ${perfil.edad ?? 'sin indicar'} · Nivel: ${perfil.nivel}`,
     `Lesiones o molestias: ${perfil.lesiones.map(l => prog.lesiones[l]?.nombre || l).join(', ') || 'ninguna'}`,
+    ...(estado.ajustes.golpe ? [`GOLPE EN LA CABEZA el ${P.corta(estado.ajustes.golpe)}: falta la autorización médica para volver`] : []),
     '', `SESIONES (${sesiones.length})`
   ];
   for (const s of sesiones) {
@@ -21,6 +23,10 @@ export function textoReporte(estado, dias) {
     if (duros.length) lineas.push(`  Muy duro: ${duros.join(', ')}`);
   }
   if (!sesiones.length) lineas.push('- Sin sesiones en este periodo.');
+
+  const cancha = estado.cancha.filter(c => c.fecha >= desde && c.fecha <= hasta);
+  if (cancha.length) lineas.push('', `CANCHA Y PARTIDOS (${cancha.reduce((n, c) => n + c.minutos, 0)} min)`,
+    ...cancha.map(c => `- ${P.corta(c.fecha)}: ${describir(prog, c)}`));
 
   const pesos = [];
   for (const [id, ej] of Object.entries(prog.ejercicios)) {
